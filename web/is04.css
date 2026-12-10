@@ -1,0 +1,42 @@
+/*! Copyright (c) 2016 Tony Kuzub. All rights reserved. Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). Distribution and reuse, in part or in any form, is strictly frowned upon; usage and permissions: 1@like.audio */
+/* NMOS IS-04 and IS-05 in the Discovery bay (their M498s laid out as css/components/discovery.css), the toolkit's keys
+   (also on the IS-07 and IS-12 modules), the opened resource on the strip card, in the theme's tokens */
+.nmos-rack { display: flex; flex: none; }
+.routing-unit .nmos-rack { display: contents; }
+.nmos-mode { font: 700 0.55rem ui-monospace, monospace; letter-spacing: 0.04em; opacity: 0.85; overflow-wrap: anywhere; }
+.nmos-tools .dv-add { margin-top: auto; }
+.nmos-tools .dv-add textarea { min-height: 70px; }
+.nmos-tools .dv-btn, .nmos-pager .dv-btn { color: var(--wbs-ink, #e6eaee); border-color: currentColor; }
+
+/* the toolkit: one key (INSTALL / LAUNCH / TOOLKIT lit / DOCKER amber), its two pages under it while it runs */
+.nmos-kit { display: flex; flex-direction: column; gap: 4px; }
+.nmos-kit .dv-key { padding: 3px 5px; }
+.nmos-kit-links { display: flex; gap: 4px; }
+.nmos-kit-links .dv-key { flex: 1 1 0; min-width: 0; font-size: 0.5rem; }
+.nmos-kit-links .dv-key[hidden] { display: none; }
+.nmos-kit-key.nmos-kit-warn { color: #1c1200; background: #f59e0b; border-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.7); }
+.nmos-kit-key.nmos-kit-busy { color: #1c1200; background: #fbbf24; border-color: #fbbf24; animation: nmos-kit-blink 1s steps(2, start) infinite; }
+@keyframes nmos-kit-blink { to { opacity: 0.55; } }
+.nmos-kit-state { font: 700 0.5rem/1.3 ui-monospace, monospace; overflow-wrap: anywhere; }
+.nmos-kit-state:empty { display: none; }
+
+/* a list's pager at the module's foot */
+.nmos-pager { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 3px 2px 0; font: 700 0.5rem ui-monospace, monospace; color: var(--wbs-ink, #e6eaee); }
+.nmos-pager .dv-btn { padding: 1px 5px; font-size: 0.5rem; }
+.nmos-pager .dv-btn:disabled { opacity: 0.35; }
+
+/* the opened resource */
+.dv-m498.nmos-detail { width: 360px; }
+.nmos-props {
+  flex: 1 1 auto; min-height: 0; overflow: auto; box-sizing: border-box; padding: 2px 4px;
+  background: var(--wbs-strip, #f4f1e6); color: var(--wbs-strip-ink, #111); border: 1px solid var(--wbs-strip-edge, #9a968a);
+  font: 600 0.58rem/1.35 ui-monospace, monospace;
+}
+.nmos-hint { opacity: 0.7; padding: 4px 2px; white-space: normal; }
+.nmos-head { font-weight: 800; padding-bottom: 2px; border-bottom: 1px solid var(--wbs-strip-rule, #d2cdbd); overflow-wrap: anywhere; }
+.nmos-sec { font-weight: 800; padding: 4px 0 1px; }
+.nmos-prop { display: grid; grid-template-columns: minmax(5em, 34%) minmax(0, 1fr); gap: 6px; padding: 1px 0; border-bottom: 1px solid var(--wbs-strip-rule, #d2cdbd); }
+.nmos-pname { color: var(--wbs-strip-sub, #444); overflow: hidden; text-overflow: ellipsis; }
+.nmos-val { overflow-wrap: anywhere; max-height: 9.5em; overflow: hidden; }
+.nmos-sdp { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 500; }
+.nmos-api { font: 600 0.52rem/1.4 ui-monospace, monospace; color: var(--wbs-ink, #e6eaee); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
