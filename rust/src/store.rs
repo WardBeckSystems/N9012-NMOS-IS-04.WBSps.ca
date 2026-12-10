@@ -1,4 +1,4 @@
-// Copyright (c) 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
+// Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
 //! Everything IS-04 out there: the Node APIs found on Bonjour (`_nmos-node._tcp`) and the Query APIs of the registries
 //! (`_nmos-query._tcp`), plus any added by hand, read every 20 s while /api/is04 is asked (nothing is looked at while the
 //! tab is off screen). Resources are merged by id (a node registered and heard says both); one unseen for a minute goes.

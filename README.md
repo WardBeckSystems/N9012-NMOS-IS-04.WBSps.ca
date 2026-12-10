@@ -43,4 +43,4 @@ Hand-added APIs are saved in `is04.json` beside the Tap's log (`WBS_IS04_FILE`).
 - Tap: `modules/NMOS-IS-04.WBSps.ca` (crate in the workspace, `wbs_is04::plug()` in `host/src/main.rs`).
 - XTM: `NMOS-IS-04.WBSps.ca/` (`Is04View` in `src/views/discovery-view.ts`, `web/is04.css` in `css/xtm.css`). The NMOS IS-05 face uses its shared row and module helpers.
 
-© 2016 Tony Kuzub. Ward-Beck Systems is a trademark. Licensed under the Apache License 2.0; maintainer: 1@like.audio.
+© 2016 Tony Kuzub. Ward-Beck Systems is a trademark. Licensed under the Apache License 2.0; maintainer: i@like.audio.
