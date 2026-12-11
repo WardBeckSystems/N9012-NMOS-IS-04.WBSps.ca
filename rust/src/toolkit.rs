@@ -92,10 +92,11 @@ fn check() {
     }
     let reg = n.running[0];
     *st() = n;
-    announce(reg);
+    // only while the install profile announces (listen and local do not; a dry run neither): withdrawn otherwise
+    announce(reg && wbs_common::profile::announce());
 }
 
-/// The registry on Bonjour while its container runs.
+/// The registry on Bonjour while its container runs and the Tap may announce.
 fn announce(on: bool) {
     static FULL: Mutex<Vec<String>> = Mutex::new(Vec::new());
     let Some(d) = crate::mdns() else { return };
