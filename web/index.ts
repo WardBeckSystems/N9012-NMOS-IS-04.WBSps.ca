@@ -87,7 +87,6 @@ export class Is04View {
     mountToolkit(this.el.querySelector<HTMLElement>('[data-nmos-kit]')!);
     this.el.addEventListener('click', (e) => this.click(e));
     registerApiHover((el) => this.apiOf(el));
-    this.poll();
     const timer = new ShownTimer(POLL_MS, () => this.poll());
     this.el.querySelectorAll('.nmos-tools, .nmos-detail').forEach((m) => timer.watch(m));
     return this;
