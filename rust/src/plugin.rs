@@ -7,6 +7,7 @@ use wbs_plugin::{json_reply, Plugin, RouteResult};
 struct Is04;
 
 impl Plugin for Is04 {
+    wbs_plugin::endpoints!();
     fn name(&self) -> &'static str {
         "is04"
     }
