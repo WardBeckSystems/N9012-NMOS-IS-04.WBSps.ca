@@ -9,6 +9,9 @@
  *   NODES … RECEIVERS   every resource found, 8 a module, BACK / NEXT through the rest. A node clicked shows only its
  *               own in the others (clicked again: all); any row clicked opens it whole in RESOURCE
  *   RESOURCE    the one opened: every field, where it was read from
+ *   FIND        words typed on the IS-04 module find in every list (label, second line or id); each list is grouped by
+ *               module (its first word: A566, MATRIX, DA…), ‹ › at its top steps ALL → each group; a group picked, a
+ *               second ‹ › steps its families (the label up to its first number: A566 BUS, A566 GUEST…)
  */
 
 import { ShownTimer } from '../../src/modules/visible-loop';
@@ -20,20 +23,33 @@ export { mountToolkit } from './toolkit';
 const DAEMON = 'http://localhost:8467';
 const POLL_MS = 3000;
 const KINDS = ['nodes', 'devices', 'sources', 'flows', 'senders', 'receivers'] as const;
+/** each module's model number top right (user, 2026-12-11: "is04 A 04 D 04N 04DEV 04S 04F 04R are the module names
+ *  and identities"); the IS-04 module itself stays IS-04 */
+const MODEL: Record<string, string> = { apis: '04A', nodes: '04N', devices: '04DEV', sources: '04S', flows: '04F', senders: '04SND', receivers: '04R' };
 
 export const esc = (v: unknown) =>
   String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const KEY = '<span class="dv-sq" aria-hidden="true"></span>';
 
-/** One M498 of rows (8), its function at the foot, BACK / NEXT when there is more than a page. */
-export function nmosModule(tag: string, label: string, rows: string[], empty: string, pager?: { kind: string; page: number; pages: number; total: number }): string {
+/** One M498 of rows (8), its function at the foot, BACK / NEXT when there is more than a page; `groups` (more than one)
+ *  a ‹ GROUP › stepper at its top. */
+export function nmosModule(tag: string, label: string, rows: string[], empty: string, pager?: { kind: string; page: number; pages: number; total: number },
+  groups?: { kind: string; list: [string, number][]; group: string | null; subs?: [string, number][]; sub?: string | null }): string {
+  const step = (attr: string, kind: string, list: [string, number][], on: string | null | undefined, all: string) =>
+    `<div class="nmos-group"><button type="button" class="dv-btn" ${attr}="${kind}" data-step="-1" aria-label="Before">‹</button>
+        <span title="${esc(list.map(([n, c]) => `${n} ${c}`).join('\n'))}">${on ? `${esc(on)} · ${list.find(([n]) => n === on)?.[1] ?? 0}` : all}</span>
+        <button type="button" class="dv-btn" ${attr}="${kind}" data-step="1" aria-label="After">›</button></div>`;
+  const grp = groups && (groups.list.length > 1 || groups.group)
+    ? step('data-nmos-group', groups.kind, groups.list, groups.group, `ALL · ${groups.list.length} GROUPS`)
+      + (groups.group && (groups.subs?.length ?? 0) > 1 ? step('data-nmos-sub', groups.kind, groups.subs!, groups.sub, `ALL ${esc(groups.group)} · ${groups.subs!.length}`) : '')
+    : '';
   const nav = pager && pager.pages > 1
     ? `<div class="nmos-pager"><button type="button" class="dv-btn" data-nmos-page="${pager.kind}" data-step="-1" ${pager.page ? '' : 'disabled'} aria-label="Back">BACK</button>
         <span>${pager.page * 8 + 1}–${Math.min(pager.total, pager.page * 8 + 8)} / ${pager.total}</span>
         <button type="button" class="dv-btn" data-nmos-page="${pager.kind}" data-step="1" ${pager.page + 1 < pager.pages ? '' : 'disabled'} aria-label="Next">NEXT</button></div>`
     : '';
   return `<div class="dv-m498 nmos-mod">
-    <div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>${tag}</span></div><div class="wbs-mod-does">${label}</div>
+    <div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>${tag}</span></div><div class="wbs-mod-does">${label}</div>${grp}
     <div class="dv-m498-body">${rows.length ? rows.join('') : `<div class="dv-empty">${empty}</div>`}</div>${nav}
     <i class="dv-screw dv-screw-bottom"></i>
   </div>`;
@@ -59,6 +75,13 @@ export class Is04View {
   private d: any = null;
   private online: boolean | null = null;
   private page: Record<string, number> = {};
+  /** each list's group shown ('' = all) and the groups it last had */
+  private group: Record<string, string> = {};
+  private groups: Record<string, [string, number][]> = {};
+  private sub: Record<string, string> = {};
+  private subs: Record<string, [string, number][]> = {};
+  private find = '';
+  private findTimer = 0;
   private node = '';
   private open = '';
   private key = '';
@@ -71,6 +94,7 @@ export class Is04View {
         <div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>IS-04</span></div><div class="wbs-mod-does">DISCOVERY</div>
         <div data-nmos-kit></div>
         <div class="nmos-mode" data-is04-mode></div>
+        <input class="nmos-find" type="search" spellcheck="false" placeholder="FIND" data-is04-find aria-label="Find in every list">
         <div class="dv-add">
           <textarea rows="3" spellcheck="false" data-is04-url placeholder="http://node:port or http://registry:port/x-nmos/query" aria-label="NMOS node or registry to add"></textarea>
           <div class="dv-add-row"><button type="button" class="dv-btn" data-is04-act="add">Add</button></div>
@@ -86,6 +110,11 @@ export class Is04View {
       </section>`;
     mountToolkit(this.el.querySelector<HTMLElement>('[data-nmos-kit]')!);
     this.el.addEventListener('click', (e) => this.click(e));
+    this.el.querySelector<HTMLInputElement>('[data-is04-find]')!.addEventListener('input', (e) => {
+      clearTimeout(this.findTimer);
+      const v = (e.target as HTMLInputElement).value.trim();
+      this.findTimer = window.setTimeout(() => { this.find = v; this.page = {}; this.group = {}; this.sub = {}; this.key = ''; this.poll(); }, 250);
+    });
     registerApiHover((el) => this.apiOf(el));
     const timer = new ShownTimer(POLL_MS, () => this.poll());
     this.el.querySelectorAll('.nmos-tools, .nmos-detail').forEach((m) => timer.watch(m));
@@ -95,6 +124,9 @@ export class Is04View {
   private query(): string {
     const q = new URLSearchParams();
     for (const k of KINDS) if (this.page[k]) q.set(k, String(this.page[k]));
+    for (const k of KINDS) if (this.group[k]) q.set(`${k}_g`, this.group[k]);
+    for (const k of KINDS) if (this.group[k] && this.sub[k]) q.set(`${k}_s`, this.sub[k]);
+    if (this.find) q.set('q', this.find);
     if (this.node) q.set('node', this.node);
     if (this.open) q.set('open', this.open);
     const s = q.toString();
@@ -127,6 +159,21 @@ export class Is04View {
     }
     const rm = t.closest<HTMLElement>('[data-is04-rm]')?.dataset.is04Rm;
     if (rm) { e.stopPropagation(); this.post({ remove: rm }); return; }
+    const gb = t.closest<HTMLElement>('[data-nmos-group]');
+    if (gb) {
+      // ‹ › step ALL → each group → ALL
+      const k = gb.dataset.nmosGroup!, names = ['', ...(this.groups[k] ?? []).map(([n]) => n)];
+      const i = Math.max(0, names.indexOf(this.group[k] ?? ''));
+      this.group[k] = names[(i + +gb.dataset.step! + names.length) % names.length];
+      this.sub[k] = ''; this.page[k] = 0; this.key = ''; this.poll(); return;
+    }
+    const sb = t.closest<HTMLElement>('[data-nmos-sub]');
+    if (sb) {
+      const k = sb.dataset.nmosSub!, names = ['', ...(this.subs[k] ?? []).map(([n]) => n)];
+      const i = Math.max(0, names.indexOf(this.sub[k] ?? ''));
+      this.sub[k] = names[(i + +sb.dataset.step! + names.length) % names.length];
+      this.page[k] = 0; this.key = ''; this.poll(); return;
+    }
     const pg = t.closest<HTMLElement>('[data-nmos-page]');
     if (pg) { const k = pg.dataset.nmosPage!; this.page[k] = Math.max(0, (this.page[k] ?? 0) + +pg.dataset.step!); this.key = ''; this.poll(); return; }
     const row = t.closest<HTMLElement>('[data-is04-open]')?.dataset.is04Open;
@@ -149,7 +196,7 @@ export class Is04View {
     }
     const d = this.d;
     if (!d) return;
-    const key = JSON.stringify([d.apis, KINDS.map((k) => [d.kinds?.[k]?.total, d.kinds?.[k]?.page, d.kinds?.[k]?.rows]), d.open, d.reading, this.node]);
+    const key = JSON.stringify([d.apis, KINDS.map((k) => [d.kinds?.[k]?.total, d.kinds?.[k]?.page, d.kinds?.[k]?.rows, d.kinds?.[k]?.groups, d.kinds?.[k]?.group, d.kinds?.[k]?.subs, d.kinds?.[k]?.sub]), d.open, d.reading, this.node]);
     if (key === this.key) return;
     this.key = key;
     const n = (k: string) => d.kinds?.[k]?.total ?? 0;
@@ -162,17 +209,22 @@ export class Is04View {
       const row = nmosRow(`data-is04-api="${esc(a.base)}"${rm}`, a.name, sub, !a.error && !!a.ver, false, `${a.base}${a.error ? `\n${a.error}` : ''}`);
       return a.manual ? row.replace('</span></span>', `</span><button type="button" class="dv-x" data-is04-rm="${esc(a.base)}" aria-label="Forget ${esc(a.name)}">×</button></span>`) : row;
     });
-    this.el.querySelector('[data-is04-list="apis"]')!.innerHTML = nmosModule('IS-04', 'APIS', apis, 'Listening…');
+    this.el.querySelector('[data-is04-list="apis"]')!.innerHTML = nmosModule(MODEL.apis, 'APIS', apis, 'Listening…');
 
     for (const k of KINDS) {
       const v = d.kinds?.[k] ?? { rows: [], total: 0, page: 0, pages: 1 };
       this.page[k] = v.page;
+      this.groups[k] = v.groups ?? [];
+      this.group[k] = v.group ?? '';
+      this.subs[k] = v.subs ?? [];
+      this.sub[k] = v.sub ?? '';
       const rows = (v.rows ?? []).map((r: any) => {
         const live = k === 'nodes' ? this.node === r.id : (k === 'senders' || k === 'receivers') ? r.active === true : r.mine;
         return nmosRow(`data-is04-open="${k}/${esc(r.id)}"`, r.label, r.sub, live, this.open === `${k}/${r.id}`, `${r.id}\n${(r.from ?? []).join(', ')}`);
       });
       const label = k.toUpperCase() + (this.node && k !== 'nodes' ? ' ·' : '');
-      this.el.querySelector(`[data-is04-list="${k}"]`)!.innerHTML = nmosModule('IS-04', label, rows, d.reading ? 'Reading…' : 'None found', { kind: k, page: v.page, pages: v.pages, total: v.total });
+      this.el.querySelector(`[data-is04-list="${k}"]`)!.innerHTML = nmosModule(MODEL[k], label, rows, d.reading ? 'Reading…' : this.find ? `Nothing finds “${this.find}”` : 'None found', { kind: k, page: v.page, pages: v.pages, total: v.total },
+        { kind: k, list: this.groups[k], group: v.group ?? null, subs: this.subs[k], sub: v.sub ?? null });
     }
 
     const title = this.el.querySelector<HTMLElement>('[data-is04-title]')!;

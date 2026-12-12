@@ -4,7 +4,10 @@
 //! tab is off screen). Resources are merged by id (a node registered and heard says both); one unseen for a minute goes.
 //!
 //! GET /api/is04 answers a page of each kind (8 rows; `<kind>=<page>`), only `node=<id>`'s when one is picked, and the
-//! resource `open=<kind>/<id>` whole. Senders and receivers carry their device's IS-05 Connection API (`conn`), so the
+//! resource `open=<kind>/<id>` whole. `q=<words>` finds (every word in the label, second line or id, any case); each
+//! kind is grouped by its first word (the module: A566, MATRIX, DA.3 → DA) and answers its groups (`groups`: [name,
+//! count], most first), `<kind>_g=<name>` showing one; within a group, its sub groups by family (the label up to its
+//! first number: "A566 BUS 1" → A566 BUS) as `subs`, `<kind>_s=<name>` showing one. Senders and receivers carry their device's IS-05 Connection API (`conn`), so the
 //! IS-05 rack can read their staged / active state.
 
 use serde_json::{json, Map, Value};
@@ -326,6 +329,51 @@ fn row(kind: &str, id: &str, r: &Res, s: &Store) -> Value {
     o
 }
 
+/// A resource's group: its label's first word, a module's instance dropped ("DA.10" → "DA", "POD16.2" → "POD16").
+pub fn group_of(label: &str) -> String {
+    let w = label.split_whitespace().next().unwrap_or(label);
+    match w.rsplit_once('.') {
+        Some((a, n)) if !a.is_empty() && !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => a.to_string(),
+        _ => w.to_string(),
+    }
+}
+
+/// Count by `key` of each, most first.
+fn tally(it: impl Iterator<Item = String>) -> Vec<(String, usize)> {
+    let mut m: HashMap<String, usize> = HashMap::new();
+    for k in it { *m.entry(k).or_default() += 1; }
+    let mut v: Vec<(String, usize)> = m.into_iter().collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.to_lowercase().cmp(&b.0.to_lowercase())));
+    v
+}
+
+/// A resource's family: its label before " · " up to the first word with a number in it ("A566 BUS 1" → "A566 BUS",
+/// "Bit Spitter 4 ch (gst) 6" → "Bit Spitter", "CLD 120 MIN" → "CLD", "MATRIX LINE1 → AUX1" → "MATRIX LINE"); a label
+/// starting with a number: itself.
+pub fn family(label: &str) -> String {
+    let head = label.split(" · ").next().unwrap_or(label);
+    // the first word whole (the module, A566); after it, up to the first word with a number in it, keeping its letters
+    // ("MATRIX LINE1 → AUX1" → "MATRIX LINE", "COMS INPUT PNL8" → "COMS INPUT PNL")
+    let mut it = head.split_whitespace();
+    let Some(first) = it.next() else { return head.trim().to_string() };
+    if first.starts_with(|c: char| c.is_ascii_digit()) { return head.trim().to_string() }
+    let mut words = vec![first.to_string()];
+    for w in it {
+        if w.starts_with(['(', '#', '→']) { break }
+        if let Some(i) = w.find(|c: char| c.is_ascii_digit()) {
+            if i > 0 { words.push(w[..i].to_string()) }
+            break;
+        }
+        words.push(w.to_string());
+    }
+    words.join(" ")
+}
+
+/// Does `q` (every word, any case) find this row?
+fn finds(q: &[String], id: &str, label: &str, sub: &str) -> bool {
+    q.iter().all(|w| label.to_lowercase().contains(w) || sub.to_lowercase().contains(w) || id.to_lowercase().contains(w))
+}
+
 /// GET /api/is04
 pub fn status(query: &str) -> Value {
     let mut s = store();
@@ -334,6 +382,7 @@ pub fn status(query: &str) -> Value {
     let node = q(query, "node").filter(|n| !n.is_empty());
     // `kind=senders` alone: only that kind (the IS-05 rack)
     let only = q(query, "kind");
+    let words: Vec<String> = q(query, "q").unwrap_or_default().to_lowercase().split_whitespace().map(str::to_string).collect();
     let mut kinds = Map::new();
     for k in KINDS {
         if only.as_deref().is_some_and(|o| o != k) {
@@ -343,12 +392,27 @@ pub fn status(query: &str) -> Value {
             kinds.insert(k.into(), json!({ "total": 0, "page": 0, "pages": 1, "rows": [] }));
             continue;
         };
-        let mut list: Vec<(&String, &Res)> = m.iter().filter(|(_, r)| node.as_deref().is_none_or(|n| k == "nodes" || node_of(k, &r.json, &s) == n)).collect();
+        let label = |id: &String, r: &Res| r.json["label"].as_str().filter(|l| !l.is_empty()).unwrap_or(id).to_string();
+        let mut list: Vec<(&String, &Res)> = m.iter()
+            .filter(|(_, r)| node.as_deref().is_none_or(|n| k == "nodes" || node_of(k, &r.json, &s) == n))
+            .filter(|(id, r)| words.is_empty() || finds(&words, id, &label(id, r), &sub(k, &r.json, &s)))
+            .collect();
+        // the groups of what is found, most first; one picked shows only its own, and its sub groups
+        let groups = tally(list.iter().map(|(id, r)| group_of(&label(id, r))));
+        let group = q(query, &format!("{k}_g")).filter(|g| groups.iter().any(|(n, _)| n == g));
+        let mut subs = Vec::new();
+        let mut sub_g = None;
+        if let Some(g) = &group {
+            list.retain(|(id, r)| &group_of(&label(id, r)) == g);
+            subs = tally(list.iter().map(|(id, r)| family(&label(id, r))));
+            sub_g = q(query, &format!("{k}_s")).filter(|f| subs.iter().any(|(n, _)| n == f));
+            if let Some(f) = &sub_g { list.retain(|(id, r)| &family(&label(id, r)) == f); }
+        }
         list.sort_by_cached_key(|(id, r)| (!mine(&r.json, k, &s), r.json["label"].as_str().unwrap_or("").to_lowercase(), (*id).clone()));
         let pages = list.len().div_ceil(rows).max(1);
         let page = q(query, k).and_then(|p| p.parse::<usize>().ok()).unwrap_or(0).min(pages - 1);
         let shown: Vec<Value> = list.iter().skip(page * rows).take(rows).map(|(id, r)| row(k, id, r, &s)).collect();
-        kinds.insert(k.into(), json!({ "total": list.len(), "page": page, "pages": pages, "rows": shown }));
+        kinds.insert(k.into(), json!({ "total": list.len(), "page": page, "pages": pages, "rows": shown, "groups": groups, "group": group, "subs": subs, "sub": sub_g }));
     }
     let open = q(query, "open").and_then(|o| {
         let (k, id) = o.split_once('/')?;
@@ -381,4 +445,33 @@ pub fn control(d: &Map<String, Value>) -> Result<Value, String> {
     }
     save_manual(&s);
     Ok(json!({ "ok": true }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::family;
+
+    #[test]
+    fn families() {
+        assert_eq!(family("A566 BUS 1"), "A566 BUS");
+        assert_eq!(family("A566 BUS 1 · OUTPUT"), "A566 BUS");
+        assert_eq!(family("Bit Spitter 4 ch (gst) 6"), "Bit Spitter");
+        assert_eq!(family("CLD 120 MIN"), "CLD");
+        assert_eq!(family("CLD · ENABLE"), "CLD");
+        assert_eq!(family("INS CH 16"), "INS CH");
+        assert_eq!(family("AES67 · APK-Shop"), "AES67");
+        assert_eq!(family("42"), "42");
+        assert_eq!(family("MATRIX LINE1 → AUX1 · LEVEL"), "MATRIX LINE");
+        assert_eq!(family("COMS INPUT PNL8"), "COMS INPUT PNL");
+    }
+
+    #[test]
+    fn groups() {
+        use super::group_of;
+        assert_eq!(group_of("DA.10 OUT 3"), "DA");
+        assert_eq!(group_of("POD16.2"), "POD16");
+        assert_eq!(group_of("M457.2 CH 1"), "M457");
+        assert_eq!(group_of("A566 BUS 1"), "A566");
+        assert_eq!(group_of("Ward-Beck POD-33"), "Ward-Beck");
+    }
 }

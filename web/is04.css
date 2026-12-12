@@ -25,6 +25,13 @@
 .nmos-pager .dv-btn { padding: 1px 5px; font-size: 0.5rem; }
 .nmos-pager .dv-btn:disabled { opacity: 0.35; }
 
+/* FIND on the IS-04 module; a list's ‹ GROUP › stepper at its top */
+.nmos-find { box-sizing: border-box; width: 100%; padding: 3px 5px; font: 700 0.6rem ui-monospace, monospace; letter-spacing: 0.04em;
+  background: var(--wbs-strip, #f4f1e6); color: var(--wbs-strip-ink, #111); border: 1px solid var(--wbs-strip-edge, #9a968a); }
+.nmos-group { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 2px 3px; font: 700 0.5rem ui-monospace, monospace; color: var(--wbs-ink, #e6eaee); }
+.nmos-group > span { flex: 1 1 auto; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nmos-group .dv-btn { padding: 1px 6px; font-size: 0.6rem; color: var(--wbs-ink, #e6eaee); border-color: currentColor; }
+
 /* the opened resource */
 .dv-m498.nmos-detail { width: 360px; }
 .nmos-props {
