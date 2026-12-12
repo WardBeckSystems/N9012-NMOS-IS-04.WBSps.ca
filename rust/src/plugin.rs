@@ -11,6 +11,10 @@ impl Plugin for Is04 {
     fn name(&self) -> &'static str {
         "is04"
     }
+    /// The NMOS toolkit's containers (the registry, the testing tool). What it finds out there is other devices.
+    fn devices(&self) -> Vec<wbs_plugin::Device> {
+        crate::toolkit::devices()
+    }
     fn start(&self) {
         crate::start();
     }

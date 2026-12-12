@@ -183,6 +183,28 @@ pub fn status() -> Value {
     })
 }
 
+/// The toolkit's two containers as devices (GET /api/plugins): the nmos-cpp registry (:8010, announced by the Tap while
+/// it runs) and the AMWA testing tool (:5000). Cheap: what the watcher last saw (no docker call).
+pub fn devices() -> Vec<wbs_plugin::Device> {
+    devices_of(&st())
+}
+
+fn devices_of(s: &St) -> Vec<wbs_plugin::Device> {
+    [(0, "registry", "NMOS REGISTRY", "nmos-registry", REG, REG_IMAGE, REG_PORT), (1, "testing", "NMOS TESTING", "nmos-testing", TEST, TEST_IMAGE, TEST_PORT)]
+        .into_iter()
+        .map(|(i, id, label, kind, container, image, port)| wbs_plugin::Device {
+            id: id.into(),
+            label: label.into(),
+            kind: kind.into(),
+            on: s.running[i],
+            writes: Vec::new(),
+            reads: Vec::new(),
+            endpoints: vec![format!("/api/nmos-toolkit#{id}")],
+            extra: json!({"container": container, "image": image, "installed": s.images[i], "port": port, "docker": s.docker, "busy": s.busy}),
+        })
+        .collect()
+}
+
 fn set_busy(b: Option<&str>, e: Option<String>) {
     let mut s = st();
     s.busy = b.map(str::to_string);
@@ -266,4 +288,17 @@ pub fn control(d: &Map<String, Value>) -> Result<Value, String> {
         })
         .map_err(|e| e.to_string())?;
     Ok(json!({ "ok": true, "doing": d.get("do") }))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn devices_registry_and_testing() {
+        let s = super::St { running: [true, false], images: [true, true], ..Default::default() };
+        let d = super::devices_of(&s);
+        assert_eq!(d.iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), ["registry", "testing"]);
+        assert!(d[0].on && !d[1].on);
+        assert_eq!((d[0].extra["port"].as_u64(), d[1].extra["port"].as_u64()), (Some(8010), Some(5000)));
+        assert_eq!(d[0].endpoints, ["/api/nmos-toolkit#registry"]);
+    }
 }
