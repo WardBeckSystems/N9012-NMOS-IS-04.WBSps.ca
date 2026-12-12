@@ -25,7 +25,8 @@ const POLL_MS = 3000;
 const KINDS = ['nodes', 'devices', 'sources', 'flows', 'senders', 'receivers'] as const;
 /** each module's model number top right (user, 2026-12-11: "is04 A 04 D 04N 04DEV 04S 04F 04R are the module names
  *  and identities"); the IS-04 module itself stays IS-04 */
-const MODEL: Record<string, string> = { apis: '04A', nodes: '04N', devices: '04DEV', sources: '04S', flows: '04F', senders: '04SND', receivers: '04R' };
+// IS in each (user, 2026-12-12: "these need IS in the model number")
+const MODEL: Record<string, string> = { apis: 'IS-04A', nodes: 'IS-04N', devices: 'IS-04DEV', sources: 'IS-04S', flows: 'IS-04F', senders: 'IS-04SND', receivers: 'IS-04R' };
 
 export const esc = (v: unknown) =>
   String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
