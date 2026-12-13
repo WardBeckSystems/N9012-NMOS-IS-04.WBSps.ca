@@ -20,6 +20,11 @@
 //! The page shows them in its runtime prompt (first for this session, then for always). GET never starts an action.
 //! A watcher reads Docker's state each 5 s while a client asks, else each minute, so that the announcement stays
 //! true.
+//!
+//! The lab profile (gate `docker_extras`, Tap #11) supervises the toolkit: after the first check with Docker ok, the
+//! watcher launches it; then it launches a container that does not run again, at most one time each minute. A STOP
+//! from the user holds the supervision until the user presses LAUNCH; the hold is the file `nmos-toolkit.stopped`
+//! beside tap.json, so that it stays after a restart. GET gives `supervised`, `stopped_by_user` and `restarts`.
 
 use serde_json::{json, Map, Value};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -69,6 +74,69 @@ fn st() -> MutexGuard<'static, St> {
 fn asked() -> &'static Mutex<Option<Instant>> {
     static A: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
     A.get_or_init(|| Mutex::new(None))
+}
+
+/// The shortest time between two launches of the supervision. Why: a container that fails must not loop.
+const RETRY: Duration = Duration::from_secs(60);
+
+/// The supervision of the lab profile: the time of the last launch and the number of launches after the first.
+/// Why: GET shows `restarts`, and the watcher waits RETRY between two launches.
+#[derive(Default)]
+struct Sup {
+    last: Option<Instant>,
+    launches: u32,
+}
+
+/// Locks the supervision state. Why: the watcher writes it and GET reads it.
+fn sup() -> MutexGuard<'static, Sup> {
+    static S: OnceLock<Mutex<Sup>> = OnceLock::new();
+    S.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Gives the file that holds the user's STOP (beside tap.json). Why: the hold must stay after a restart of the Tap.
+fn stopped_file() -> std::path::PathBuf {
+    wbs_common::profile::config_path().with_file_name("nmos-toolkit.stopped")
+}
+
+/// Tells if the user stopped the toolkit (and did not launch it again). Why: the supervision must not fight a STOP.
+fn stopped_by_user() -> bool {
+    stopped_file().is_file()
+}
+
+/// Keeps or clears the user's STOP. Why: STOP sets it, LAUNCH clears it.
+fn set_stopped_by_user(on: bool) {
+    let f = stopped_file();
+    let r = if on { f.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&f, "")) } else { std::fs::remove_file(&f).or(Ok(())) };
+    if let Err(e) = r {
+        wbs_log::warn("IS-04", &format!("{}: {e}", f.display()));
+    }
+}
+
+/// Tells if the supervision launches the toolkit now: the lab gate is open, Docker is ok, a container does not run,
+/// the user did not press STOP, no action runs, and the last launch is RETRY or more ago (or there was none).
+///
+/// Why: one rule, which the watcher uses and the tests check.
+fn should_launch(gate: bool, s: &St, user_stopped: bool, since_last: Option<Duration>) -> bool {
+    gate && s.docker == "ok" && !s.running.iter().all(|x| *x) && !user_stopped && s.busy.is_none() && since_last.is_none_or(|d| d >= RETRY)
+}
+
+/// Launches the toolkit when should_launch() says so, and counts the launches after the first.
+/// Why: the watcher calls it after each check in the lab profile.
+fn supervise() {
+    let s = st().clone();
+    let since = sup().last.map(|t| t.elapsed());
+    if !should_launch(wbs_common::profile::gates().docker_extras, &s, stopped_by_user(), since) {
+        return;
+    }
+    {
+        let mut p = sup();
+        if p.last.is_some() {
+            p.launches += 1;
+        }
+        p.last = Some(Instant::now());
+    }
+    wbs_log::info("IS-04", if since.is_some() { "NMOS toolkit: a container stopped; the lab profile launches it again" } else { "NMOS toolkit: the lab profile launches it" });
+    let _ = run("launch".into(), launch);
 }
 
 /// Runs `docker <args>` with a time limit, and gives its output and exit code (None when it did not start).
@@ -171,6 +239,7 @@ pub fn start() {
                 if last.is_none_or(|t| t.elapsed() >= Duration::from_secs(every)) {
                     last = Some(Instant::now());
                     check();
+                    supervise();
                 }
             }
             announce(false);
@@ -217,7 +286,10 @@ pub fn status() -> Value {
     let host = wbs_net::host_v4();
     let installed = s.images.iter().all(|x| *x);
     let running = s.running.iter().all(|x| *x);
+    let user_stopped = stopped_by_user();
     json!({
+        "supervised": wbs_common::profile::gates().docker_extras && !user_stopped, "stopped_by_user": user_stopped,
+        "restarts": sup().launches,
         "checked": s.checked, "docker": s.docker, "version": s.version, "installed": installed, "running": running,
         "registry": s.running[0], "testing": s.running[1], "busy": s.busy, "error": s.error, "fix": fix(&s),
         "links": { "registry": format!("http://{host}:{REG_PORT}/admin/"), "testing": format!("http://{host}:{TEST_PORT}/"),
@@ -300,8 +372,10 @@ fn launch() -> Result<(), String> {
     Ok(())
 }
 
-/// Removes the two containers. Why: the TOOLKIT key, pressed while the toolkit runs.
+/// Removes the two containers, and holds the supervision until LAUNCH. Why: the TOOLKIT key, pressed while the
+/// toolkit runs.
 fn stop() -> Result<(), String> {
+    set_stopped_by_user(true);
     set_busy(Some("stopping"), None);
     for name in [REG, TEST] {
         let _ = docker(&["rm", "-f", name], 60);
@@ -322,6 +396,17 @@ pub fn control(d: &Map<String, Value>) -> Result<Value, String> {
         "stop" => stop,
         _ => return Err("do: install | launch | stop".into()),
     };
+    run(what.clone(), f)?;
+    if what == "launch" {
+        set_stopped_by_user(false);
+    }
+    Ok(json!({ "ok": true, "doing": d.get("do") }))
+}
+
+/// Starts action `f` in the background, unless Docker is not ok or another action runs.
+///
+/// Why: control() (the keys) and supervise() (the lab profile) start the actions in the same way.
+fn run(what: String, f: fn() -> Result<(), String>) -> Result<(), String> {
     {
         let s = st();
         if s.docker != "ok" {
@@ -343,11 +428,27 @@ pub fn control(d: &Map<String, Value>) -> Result<Value, String> {
             check();
         })
         .map_err(|e| e.to_string())?;
-    Ok(json!({ "ok": true, "doing": d.get("do") }))
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::{should_launch, St, RETRY};
+    use std::time::Duration;
+
+    #[test]
+    fn supervision_rule() {
+        let ok = St { docker: "ok".into(), running: [true, false], ..Default::default() };
+        assert!(should_launch(true, &ok, false, None), "the first launch: no wait");
+        assert!(!should_launch(false, &ok, false, None), "not the lab profile");
+        assert!(!should_launch(true, &ok, true, None), "the user pressed STOP");
+        assert!(!should_launch(true, &ok, false, Some(Duration::from_secs(20))), "at most one launch each minute");
+        assert!(should_launch(true, &ok, false, Some(RETRY)));
+        assert!(!should_launch(true, &St { running: [true, true], ..ok.clone() }, false, None), "both run");
+        assert!(!should_launch(true, &St { docker: "denied".into(), ..ok.clone() }, false, None), "docker not ok");
+        assert!(!should_launch(true, &St { busy: Some("pulling".into()), ..ok }, false, None), "an action runs");
+    }
+
     #[test]
     fn devices_registry_and_testing() {
         let s = super::St { running: [true, false], images: [true, true], ..Default::default() };
