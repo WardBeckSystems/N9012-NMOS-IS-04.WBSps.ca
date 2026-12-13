@@ -16,9 +16,12 @@
 //!   announces the registry on Bonjour, because the container's own announcement does not get past the host's avahi.
 //!   GET /api/nmos-toolkit gives {docker, images, running, busy, error, fix, links}.
 //!   POST /api/nmos-toolkit {do: "install" | "launch" | "stop"} starts an action.
+//! - nvidia.rs: NVIDIA's NMOS controller (Holoscan for Media controller-ui) against that registry, in the lab profile
+//!   only, when the user has pulled its image (GET /api/nmos-toolkit `nvidia`).
 //! - plugin.rs: the plugin that connects the crate to the Tap host.
 
 mod list;
+mod nvidia;
 pub mod plugin;
 pub mod store;
 pub mod toolkit;

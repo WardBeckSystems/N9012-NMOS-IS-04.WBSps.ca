@@ -60,12 +60,28 @@ The model numbers are IS-04A, IS-04N, IS-04DEV, IS-04S, IS-04F, IS-04SND and IS-
   - DOCKER (amber) opens the prompt.
 - The plugin's devices (GET /api/plugins) are the two containers. The resources found on the network are other devices.
 
+### The NVIDIA NMOS controller (lab profile)
+
+| Container | Image | What it has |
+|---|---|---|
+| `wbs-nv-controller` | `nvcr.io/nvidia/holoscan-for-media/controller-ui:0.8.0` (NVIDIA Holoscan for Media) | NVIDIA's NMOS controller page at `http://<host>:3000/` (`WBS_NV_CONTROLLER_PORT`), reading the registry above |
+
+- Only in the lab profile, only while the registry runs, and only when the image is on the machine. The Tap never
+  pulls it: it is on NGC under the NVIDIA AI Product Agreement, behind a sign-in. `install.sh --profile lab` asks for
+  the NGC API key (that accepts the terms), runs `docker login nvcr.io` and pulls; it keeps no key. With no image,
+  GET gives the commands in `nvidia.fix`.
+- Its `config.json` (`{"NMOSRegistryBaseUrl": "http://<host>:8010"}`) is written beside `tap.json` as
+  `nv-controller-config.json` and mounted read only. No NVIDIA registry: the controller reads the nmos-cpp one.
+- STOP stops it with the toolkit; the lab supervision launches it again at most once a minute.
+- The controller connects the Tap's RX 1-16 through the Tap's NMOS node (:9012, IS-05 PATCH; `apps/discovery`).
+
 ## API (on the Tap, `localhost:8467`)
 
     GET  /api/is04?<kind>=<page>&node=<id>&open=<kind>/<id>&rows=8&kind=<only this kind>&q=<words>&<kind>_g=<group>&<kind>_s=<family>
          {apis, kinds: {nodes|devices|sources|flows|senders|receivers: {total, page, pages, rows, groups, group, subs, sub}}, open, reading, node}
     POST /api/is04  {"add": "http://host:port", "query": bool} | {"remove": "http://host:port"}
-    GET  /api/nmos-toolkit   {checked, docker, version, installed, running, registry, testing, busy, error, fix, links}
+    GET  /api/nmos-toolkit   {checked, docker, version, installed, running, registry, testing, busy, error, fix, links,
+                              nvidia: {image, installed, running, url, error, fix}}
     POST /api/nmos-toolkit   {"do": "install" | "launch" | "stop"}   (in the background; GET shows how it goes)
 
 The Tap keeps the APIs added by hand in `is04.json` beside its log (or in `WBS_IS04_FILE`).
@@ -78,6 +94,7 @@ The Tap keeps the APIs added by hand in `is04.json` beside its log (or in `WBS_I
 | `rust/src/store.rs` | The store of resources: the Bonjour finders, the reader of each API, the APIs added by hand (`POST /api/is04`) |
 | `rust/src/list.rs` | The reply of `GET /api/is04`: pages, FIND, groups, families, the opened resource |
 | `rust/src/toolkit.rs` | The NMOS toolkit in Docker: the watcher, the actions, the announcement, the runtime prompt, the devices |
+| `rust/src/nvidia.rs` | The NVIDIA NMOS controller in the lab profile: its config, launch rule, stop and status |
 | `rust/src/plugin.rs` | The plugin for the Tap host: the routes, the devices and the start |
 | `rust/build.rs` | Writes the plugin's endpoint catalogue |
 | `web/index.ts` | The face: the IS-04 view (`Is04View`) |

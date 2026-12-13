@@ -25,6 +25,9 @@
 //! watcher launches it; then it launches a container that does not run again, at most one time each minute. A STOP
 //! from the user holds the supervision until the user presses LAUNCH; the hold is the file `nmos-toolkit.stopped`
 //! beside tap.json, so that it stays after a restart. GET gives `supervised`, `stopped_by_user` and `restarts`.
+//!
+//! The lab also runs NVIDIA's NMOS controller against the registry (nvidia.rs, Tap #12): the watcher calls its `tick`,
+//! STOP stops it too, and GET gives it as `nvidia`.
 
 use serde_json::{json, Map, Value};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -240,6 +243,8 @@ pub fn start() {
                     last = Some(Instant::now());
                     check();
                     supervise();
+                    let s = st().clone();
+                    crate::nvidia::tick(docker, s.docker == "ok", s.running[0], stopped_by_user(), REG_PORT);
                 }
             }
             announce(false);
@@ -294,6 +299,7 @@ pub fn status() -> Value {
         "registry": s.running[0], "testing": s.running[1], "busy": s.busy, "error": s.error, "fix": fix(&s),
         "links": { "registry": format!("http://{host}:{REG_PORT}/admin/"), "testing": format!("http://{host}:{TEST_PORT}/"),
                    "query": format!("http://{host}:{REG_PORT}/x-nmos/query/") },
+        "nvidia": crate::nvidia::status(host),
     })
 }
 
@@ -380,6 +386,7 @@ fn stop() -> Result<(), String> {
     for name in [REG, TEST] {
         let _ = docker(&["rm", "-f", name], 60);
     }
+    crate::nvidia::stop(docker);
     wbs_log::info("IS-04", "NMOS toolkit stopped");
     Ok(())
 }
