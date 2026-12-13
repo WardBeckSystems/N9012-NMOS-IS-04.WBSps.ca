@@ -129,8 +129,12 @@ fn check() {
 /// and the Tap may announce.
 fn announce(on: bool) {
     static FULL: Mutex<Vec<String>> = Mutex::new(Vec::new());
-    let Some(d) = crate::mdns() else { return };
     let mut m = FULL.lock().unwrap_or_else(|e| e.into_inner());
+    // Nothing to announce and nothing to withdraw: no Bonjour daemon (it joins 224.0.0.251; Tap #9 local only).
+    if !on && m.is_empty() {
+        return;
+    }
+    let Some(d) = crate::mdns() else { return };
     if on && m.is_empty() {
         let host = wbs_net::host_v4();
         let name = format!("Ward-Beck NMOS registry {}", wbs_sdp::host_name());

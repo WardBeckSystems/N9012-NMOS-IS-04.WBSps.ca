@@ -128,6 +128,10 @@ pub fn start() {
 ///
 /// Why: NMOS nodes and registries announce their APIs on Bonjour. The thread runs while the Tap runs.
 fn browse(ty: &'static str, kind: &'static str) {
+    // Local only (Tap #9): no Bonjour browse.
+    if !wbs_common::profile::receive() {
+        return;
+    }
     let Some(d) = crate::mdns() else { return };
     let Ok(rx) = d.browse(ty) else { return };
     while let Ok(ev) = rx.recv() {
