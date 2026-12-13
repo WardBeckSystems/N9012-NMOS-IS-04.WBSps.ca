@@ -25,12 +25,13 @@ import { ShownTimer } from '../../src/modules/visible-loop';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { mountToolkit } from './toolkit';
 import { esc, nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
+import { tapBase } from '../../src/core/tap-base';
 
 export { mountToolkit } from './toolkit';
 export { esc, nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
 
 /** The Tap's address. Why: the face reads and writes /api/is04 on the local Tap. */
-const DAEMON = 'http://localhost:8467';
+const DAEMON = tapBase();
 /** The time between two polls of /api/is04, in ms. Why: the poll runs only while a module of the view shows. */
 const POLL_MS = 3000;
 /** The resource kinds, in the order of their modules. Why: the query, the lists and the groups all use this order. */

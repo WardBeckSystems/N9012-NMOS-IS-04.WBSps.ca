@@ -20,9 +20,10 @@
  */
 
 import { ShownTimer } from '../../src/modules/visible-loop';
+import { tapBase } from '../../src/core/tap-base';
 
 /** The Tap's address. Why: the toolkit's state and actions are on the local Tap. */
-const DAEMON = 'http://localhost:8467';
+const DAEMON = tapBase();
 /** The API path of the toolkit. Why: GET gives its state; POST {do} starts an action. */
 const PATH = '/api/nmos-toolkit';
 
