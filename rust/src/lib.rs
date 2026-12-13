@@ -1,19 +1,24 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! NMOS IS-04, a rack of the Discovery bay (user, 2026-12-09: "there should also be an NMOS-04 and 05 rack... each
-//! needs a listing of all things found discovered"), and the NMOS toolkit ("i would like to be able to install and
-//! launch docker to install the NMOS toolkit").
+//! NMOS IS-04: a rack of the Discovery bay, and the NMOS toolkit in Docker.
 //!
-//! store.rs    every IS-04 resource out there: nodes (Bonjour `_nmos-node._tcp`, their Node API) and registries
-//!             (`_nmos-query._tcp`, their Query API), merged by id. Looked at only while /api/is04 is asked (the
-//!             tab shows), every 20 s; a resource unseen for a minute goes.
-//!             GET  /api/is04?node=<id>&nodes=<page>&devices=<page>…&open=<kind>/<id>&rows=8
-//!             POST /api/is04 {add: "http://host:port"} | {remove: "http://host:port"}   (a Node or Query API by hand)
-//! toolkit.rs  the NMOS toolkit in Docker: Sony's nmos-cpp registry (Registration + Query API :8010, the nmos-js
-//!             controller at /admin) and the AMWA NMOS testing tool (:5000), both --network host. The TAP announces
-//!             the registry on Bonjour (the container's own announcement does not get past the host's avahi).
-//!             GET  /api/nmos-toolkit   {docker, images, running, busy, error, fix, links}
-//!             POST /api/nmos-toolkit {do: "install" | "launch" | "stop"}
+//! Why: the user asked for both (user, 2026-12-09: "there should also be an NMOS-04 and 05 rack... each needs a
+//! listing of all things found discovered", and "i would like to be able to install and launch docker to install
+//! the NMOS toolkit").
+//!
+//! Files:
+//! - store.rs: the store of each IS-04 resource on the network. It reads the nodes (Bonjour `_nmos-node._tcp`, their
+//!   Node API) and the registries (`_nmos-query._tcp`, their Query API), and merges the resources by id. It reads
+//!   only while a client asks /api/is04 (the tab shows), each 20 s. A resource not seen for 1 min goes.
+//!   POST /api/is04 {add: "http://host:port"} | {remove: "http://host:port"} adds or removes a Node or Query API by hand.
+//! - list.rs: the reply of GET /api/is04?node=<id>&nodes=<page>&devices=<page>…&open=<kind>/<id>&rows=8.
+//! - toolkit.rs: the NMOS toolkit in Docker. It has Sony's nmos-cpp registry (Registration + Query API :8010, the
+//!   nmos-js controller at /admin) and the AMWA NMOS testing tool (:5000), both with --network host. The Tap
+//!   announces the registry on Bonjour, because the container's own announcement does not get past the host's avahi.
+//!   GET /api/nmos-toolkit gives {docker, images, running, busy, error, fix, links}.
+//!   POST /api/nmos-toolkit {do: "install" | "launch" | "stop"} starts an action.
+//! - plugin.rs: the plugin that connects the crate to the Tap host.
 
+mod list;
 pub mod plugin;
 pub mod store;
 pub mod toolkit;
@@ -22,7 +27,9 @@ pub use plugin::plug;
 
 use std::sync::OnceLock;
 
-/// This module's own Bonjour daemon (browsing nodes and registries, announcing the toolkit's registry).
+/// Gives this module's own Bonjour daemon, or None when Bonjour does not start.
+///
+/// Why: store.rs browses nodes and registries with it, and toolkit.rs announces the toolkit's registry with it.
 pub(crate) fn mdns() -> Option<&'static mdns_sd::ServiceDaemon> {
     static D: OnceLock<Option<mdns_sd::ServiceDaemon>> = OnceLock::new();
     D.get_or_init(|| match mdns_sd::ServiceDaemon::new() {
@@ -35,7 +42,7 @@ pub(crate) fn mdns() -> Option<&'static mdns_sd::ServiceDaemon> {
     .as_ref()
 }
 
-/// Start the finders and the toolkit's watcher.
+/// Starts the finders and the toolkit's watcher. Why: plugin.rs calls it when the Tap starts the plugin.
 pub fn start() {
     store::start();
     toolkit::start();

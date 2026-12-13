@@ -1,23 +1,32 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! NMOS IS-04 plugs in /api/is04 (everything found) and /api/nmos-toolkit (the registry, controller and testing in Docker).
+//! The plugin of NMOS IS-04: /api/is04 (each resource found) and /api/nmos-toolkit (the registry, the controller and
+//! the testing tool in Docker).
+//!
+//! Why it is a separate file: the Tap host knows a module only through its Plugin. lib.rs re-exports plug(), and the
+//! host calls it.
 
 use wbs_plugin::reply::loads_obj;
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
+/// The IS-04 plugin. Why: the Tap host calls its routes, its devices and its start.
 struct Is04;
 
 impl Plugin for Is04 {
     wbs_plugin::endpoints!();
+    /// Gives the plugin's name. Why: the host lists the plugin by it.
     fn name(&self) -> &'static str {
         "is04"
     }
-    /// The NMOS toolkit's containers (the registry, the testing tool). What it finds out there is other devices.
+    /// Gives the NMOS toolkit's containers (the registry, the testing tool). Why: the resources found on the network
+    /// belong to other devices; only the toolkit runs on this machine.
     fn devices(&self) -> Vec<wbs_plugin::Device> {
         crate::toolkit::devices()
     }
+    /// Starts the finders and the toolkit's watcher. Why: the host starts each plugin one time.
     fn start(&self) {
         crate::start();
     }
+    /// Answers GET /api/is04 and GET /api/nmos-toolkit. Why: the faces poll them.
     fn get(&self, path: &str, query: &str) -> Option<RouteResult> {
         match path {
             "/api/is04" => Some(Ok(json_reply(&crate::store::status(query)))),
@@ -25,6 +34,7 @@ impl Plugin for Is04 {
             _ => None,
         }
     }
+    /// Answers POST /api/is04 and POST /api/nmos-toolkit. Why: the faces add APIs and start toolkit actions.
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
         match path {
             "/api/is04" => Some(loads_obj(body).and_then(|d| crate::store::control(&d)).map(|v| json_reply(&v))),
@@ -34,7 +44,7 @@ impl Plugin for Is04 {
     }
 }
 
-/// Plug NMOS IS-04 into the host.
+/// Registers the IS-04 plugin with the host. Why: the host calls it for each module that it builds in.
 pub fn plug() {
     wbs_plugin::register(&Is04);
 }

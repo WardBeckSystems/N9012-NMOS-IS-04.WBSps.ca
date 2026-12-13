@@ -1,20 +1,25 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The NMOS toolkit in Docker (user, 2026-12-09: "i would like to be able to install and launch docker to install the
-//! NMOS toolkit … a button on an IS-12 and IS-07 module"):
+//! The NMOS toolkit in Docker: two containers that the Tap installs, starts, stops and watches.
 //!
-//!   wbs-nmos-registry   rhastie/nmos-cpp (Sony nmos-cpp): IS-04 Registration + Query API on :8010 (query WebSocket
-//!                       :8011), the nmos-js controller at http://<host>:8010/admin/ (its IS-12 client too), an MQTT
-//!                       broker on :1883 (IS-07 over MQTT; it announces itself as `_nmos-mqtt._tcp`)
-//!   wbs-nmos-testing    amwa/nmos-testing: the AMWA test suite at http://<host>:5000/
+//! Why: the user asked for it (user, 2026-12-09: "i would like to be able to install and launch docker to install the
+//! NMOS toolkit … a button on an IS-12 and IS-07 module"). It is a separate file because the toolkit is a job apart
+//! from the IS-04 lists (store.rs, list.rs). plugin.rs calls status(), control() and devices(); lib.rs calls start().
 //!
-//! Both run with --network host and --restart unless-stopped (they come back with the machine until stopped here).
-//! nmos-cpp's own Bonjour cannot announce the registry beside the host's avahi, so the TAP announces it
-//! (`_nmos-register._tcp` and `_nmos-query._tcp` at :8010, pri 10) while the container runs; the TAP's own nodes
-//! (Discovery, IS-07, IS-12) then register there.
+//! The containers:
+//! - wbs-nmos-registry: rhastie/nmos-cpp (Sony nmos-cpp). It has the IS-04 Registration + Query API on :8010 (the
+//!   query WebSocket on :8011), the nmos-js controller at http://<host>:8010/admin/ (with its IS-12 client), and an
+//!   MQTT broker on :1883 (IS-07 over MQTT; it announces itself as `_nmos-mqtt._tcp`).
+//! - wbs-nmos-testing: amwa/nmos-testing, the AMWA test suite at http://<host>:5000/.
 //!
-//! What only the user can do (install Docker, start its daemon, join the docker group) comes back as `fix`, the
-//! page's runtime prompt (session-only first, then permanent). GET never acts: a watcher reads Docker's state every
-//! 5 s while asked (else every minute, to keep the announcement true).
+//! Both run with --network host and --restart unless-stopped: they start again with the machine until the user
+//! stops them here. The own Bonjour of nmos-cpp cannot announce the registry beside the host's avahi. Thus the Tap
+//! announces it (`_nmos-register._tcp` and `_nmos-query._tcp` at :8010, pri 10) while the container runs. The Tap's
+//! own nodes (Discovery, IS-07, IS-12) then register there.
+//!
+//! The steps that only the user can do (install Docker, start its daemon, join the docker group) come back as `fix`.
+//! The page shows them in its runtime prompt (first for this session, then for always). GET never starts an action.
+//! A watcher reads Docker's state each 5 s while a client asks, else each minute, so that the announcement stays
+//! true.
 
 use serde_json::{json, Map, Value};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -22,43 +27,62 @@ use std::time::{Duration, Instant};
 
 use wbs_common::run_cmd_full;
 
+/// The image of the registry (Sony nmos-cpp). Why: install and launch pull and run it.
 const REG_IMAGE: &str = "rhastie/nmos-cpp:latest";
+/// The image of the AMWA testing tool. Why: install and launch pull and run it.
 const TEST_IMAGE: &str = "amwa/nmos-testing:latest";
+/// The container name of the registry. Why: check, launch and stop find the container by this name.
 const REG: &str = "wbs-nmos-registry";
+/// The container name of the testing tool. Why: check, launch and stop find the container by this name.
 const TEST: &str = "wbs-nmos-testing";
+/// The port of the registry and its controller. Why: the links, the announcement and the port check use it.
 const REG_PORT: u16 = 8010;
+/// The port of the testing tool. Why: the links and the port check use it.
 const TEST_PORT: u16 = 5000;
 
+/// The toolkit's state as the watcher last saw it, and the action that runs.
+///
+/// Why: GET /api/nmos-toolkit and the devices list read this state; they never call Docker.
 #[derive(Default, Clone)]
 struct St {
     /// "missing" (no docker command) | "stopped" (no daemon) | "denied" (not in the docker group) | "ok"
     docker: String,
     version: Option<String>,
+    /// [registry, testing]: the image is installed.
     images: [bool; 2],
+    /// [registry, testing]: the container runs.
     running: [bool; 2],
-    /// what it is doing now (pulling, starting, stopping)
+    /// The action that runs now (pulling, starting, stopping).
     busy: Option<String>,
     error: Option<String>,
+    /// True after the first check.
     checked: bool,
 }
 
+/// Locks the toolkit's state. Why: the watcher, the actions and the API share it.
 fn st() -> MutexGuard<'static, St> {
     static S: OnceLock<Mutex<St>> = OnceLock::new();
     S.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// The time of the last GET. Why: the watcher checks each 5 s while a client asks, else each minute.
 fn asked() -> &'static Mutex<Option<Instant>> {
     static A: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
     A.get_or_init(|| Mutex::new(None))
 }
 
+/// Runs `docker <args>` with a time limit, and gives its output and exit code (None when it did not start).
+///
+/// Why: each check and each action calls the docker command.
 fn docker(args: &[&str], secs: u64) -> Option<(String, i32)> {
     let mut a = vec!["docker"];
     a.extend_from_slice(args);
     run_cmd_full(&a, Duration::from_secs(secs))
 }
 
-/// Why the daemon does not answer: not running, or not ours to talk to.
+/// Gives the reason why the daemon does not answer: "stopped" (not running) or "denied" (this user may not use it).
+///
+/// Why: each reason needs a different fix from the user.
 fn daemon_why() -> &'static str {
     #[cfg(unix)]
     {
@@ -73,6 +97,9 @@ fn daemon_why() -> &'static str {
     }
 }
 
+/// Reads Docker's state (version, images, containers), keeps it, and announces or withdraws the registry.
+///
+/// Why: the watcher and each finished action call it, so that GET shows the true state.
 fn check() {
     let (busy, error) = { let s = st(); (s.busy.clone(), s.error.clone()) };
     let mut n = St { busy, error, checked: true, ..Default::default() };
@@ -92,11 +119,14 @@ fn check() {
     }
     let reg = n.running[0];
     *st() = n;
-    // only while the install profile announces (listen and local do not; a dry run neither): withdrawn otherwise
+    // Announce only while the install profile announces (listen, local and a dry run do not). Else withdraw.
     announce(reg && wbs_common::profile::announce());
 }
 
-/// The registry on Bonjour while its container runs and the Tap may announce.
+/// Announces the registry on Bonjour, or withdraws it.
+///
+/// Why: the container cannot announce itself past the host's avahi. The Tap announces it while the container runs
+/// and the Tap may announce.
 fn announce(on: bool) {
     static FULL: Mutex<Vec<String>> = Mutex::new(Vec::new());
     let Some(d) = crate::mdns() else { return };
@@ -122,6 +152,9 @@ fn announce(on: bool) {
     }
 }
 
+/// Starts the watcher thread. At shutdown, the thread withdraws the announcement.
+///
+/// Why: lib.rs start() calls it once. The watcher keeps the state and the announcement true.
 pub fn start() {
     std::thread::Builder::new()
         .name("is04-toolkit".into())
@@ -141,11 +174,14 @@ pub fn start() {
         .ok();
 }
 
-/// A port something else holds (not our container).
+/// Tells if something else holds a port (the container was removed before). Why: launch gives a clear error then.
 fn taken(port: u16) -> bool {
     std::net::TcpListener::bind(("0.0.0.0", port)).is_err()
 }
 
+/// Gives the runtime prompt for Docker's state (title, reason, commands), or null when Docker is ok.
+///
+/// Why: only the user can install or start Docker, or join the docker group, with sudo.
 fn fix(s: &St) -> Value {
     let linux = cfg!(target_os = "linux");
     match s.docker.as_str() {
@@ -168,7 +204,9 @@ fn fix(s: &St) -> Value {
     }
 }
 
-/// GET /api/nmos-toolkit
+/// GET /api/nmos-toolkit: the state, the fix and the links. It also marks the toolkit as asked.
+///
+/// Why: the TOOLKIT key on the IS-04, IS-07 and IS-12 modules polls it.
 pub fn status() -> Value {
     *asked().lock().unwrap() = Some(Instant::now());
     let s = st().clone();
@@ -183,12 +221,16 @@ pub fn status() -> Value {
     })
 }
 
-/// The toolkit's two containers as devices (GET /api/plugins): the nmos-cpp registry (:8010, announced by the Tap while
-/// it runs) and the AMWA testing tool (:5000). Cheap: what the watcher last saw (no docker call).
+/// Gives the toolkit's two containers as devices (GET /api/plugins): the nmos-cpp registry (:8010, announced by the
+/// Tap while it runs) and the AMWA testing tool (:5000).
+///
+/// Why: the devices list shows what this plugin runs. The call is fast: it reads the watcher's last state, with no
+/// docker call.
 pub fn devices() -> Vec<wbs_plugin::Device> {
     devices_of(&st())
 }
 
+/// Gives the two devices from a state. Why: devices() and the test use it.
 fn devices_of(s: &St) -> Vec<wbs_plugin::Device> {
     [(0, "registry", "NMOS REGISTRY", "nmos-registry", REG, REG_IMAGE, REG_PORT), (1, "testing", "NMOS TESTING", "nmos-testing", TEST, TEST_IMAGE, TEST_PORT)]
         .into_iter()
@@ -205,6 +247,7 @@ fn devices_of(s: &St) -> Vec<wbs_plugin::Device> {
         .collect()
 }
 
+/// Sets the action that runs (None: no action) and its error. Why: GET shows what the toolkit does now.
 fn set_busy(b: Option<&str>, e: Option<String>) {
     let mut s = st();
     s.busy = b.map(str::to_string);
@@ -213,6 +256,7 @@ fn set_busy(b: Option<&str>, e: Option<String>) {
     }
 }
 
+/// Pulls one image (max. 30 min). Why: install() calls it for each image that is not there.
 fn pull(img: &str) -> Result<(), String> {
     set_busy(Some(&format!("pulling {img}")), None);
     match docker(&["pull", "-q", img], 1800) {
@@ -222,6 +266,7 @@ fn pull(img: &str) -> Result<(), String> {
     }
 }
 
+/// Pulls each image that is not installed. Why: the INSTALL key; launch() also calls it first.
 fn install() -> Result<(), String> {
     for img in [REG_IMAGE, TEST_IMAGE] {
         if docker(&["image", "inspect", "-f", "{{.Id}}", img], 6).is_none_or(|(_, c)| c != 0) {
@@ -231,6 +276,9 @@ fn install() -> Result<(), String> {
     Ok(())
 }
 
+/// Installs the images if necessary, then starts the two containers again from new.
+///
+/// Why: the LAUNCH key. An old container is removed first; a port that something else holds stops the launch.
 fn launch() -> Result<(), String> {
     install()?;
     for (name, img, port) in [(REG, REG_IMAGE, REG_PORT), (TEST, TEST_IMAGE, TEST_PORT)] {
@@ -248,6 +296,7 @@ fn launch() -> Result<(), String> {
     Ok(())
 }
 
+/// Removes the two containers. Why: the TOOLKIT key, pressed while the toolkit runs.
 fn stop() -> Result<(), String> {
     set_busy(Some("stopping"), None);
     for name in [REG, TEST] {
@@ -257,7 +306,10 @@ fn stop() -> Result<(), String> {
     Ok(())
 }
 
-/// POST /api/nmos-toolkit {do: "install" | "launch" | "stop"}: done in the background, GET says how it goes.
+/// POST /api/nmos-toolkit {do: "install" | "launch" | "stop"}: starts the action in the background.
+///
+/// Why: an action can take minutes. GET shows how it goes. The call refuses an action while Docker is not ok or
+/// while another action runs.
 pub fn control(d: &Map<String, Value>) -> Result<Value, String> {
     let what = d.get("do").and_then(Value::as_str).unwrap_or("").to_string();
     let f: fn() -> Result<(), String> = match what.as_str() {

@@ -1,0 +1,7 @@
+{
+  "rust": {"crates": ["wbs-is04"]},
+  "api": [
+    {"path": "/api/is04", "keys": ["apis", "kinds", "open", "reading"]},
+    {"path": "/api/nmos-toolkit", "keys": ["checked", "docker", "installed", "running", "links"]}
+  ]
+}

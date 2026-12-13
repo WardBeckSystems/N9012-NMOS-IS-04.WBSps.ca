@@ -1,82 +1,60 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * NMOS IS-04, a tab of the Discovery bay (user, 2026-12-09: "there should also be an NMOS-04 and 05 rack... each needs
- * a listing of all things found discovered"). The TAP reads (GET /api/is04, this repo's rust/store.rs):
+ * The face of NMOS IS-04: a tab of the Discovery bay. It lists each NMOS resource that the Tap finds.
  *
- *   IS-04       the NMOS TOOLKIT key (toolkit.ts); what was found; a Node API (http://host:port) or a registry's Query
- *               API (…/x-nmos/query) added by hand
- *   APIS        every Node API (Bonjour, this TAP's own) and registry Query API read, its version and count
- *   NODES … RECEIVERS   every resource found, 8 a module, BACK / NEXT through the rest. A node clicked shows only its
- *               own in the others (clicked again: all); any row clicked opens it whole in RESOURCE
- *   RESOURCE    the one opened: every field, where it was read from
- *   FIND        words typed on the IS-04 module find in every list (label, second line or id); each list is grouped by
- *               module (its first word: A566, MATRIX, DA…), ‹ › at its top steps ALL → each group; a group picked, a
- *               second ‹ › steps its families (the label up to its first number: A566 BUS, A566 GUEST…)
+ * Why: the user asked for it (user, 2026-12-09: "there should also be an NMOS-04 and 05 rack... each needs a listing
+ * of all things found discovered"). The Tap reads the resources (GET /api/is04, rust/src/store.rs in this repo).
+ *
+ * The modules:
+ * - IS-04: the NMOS TOOLKIT key (toolkit.ts) and a count of what the Tap found. Add a Node API (http://host:port) or
+ *   a registry's Query API (…/x-nmos/query) by hand here.
+ * - APIS: each Node API (Bonjour, and this Tap's own) and each registry Query API that the Tap reads, with its
+ *   version and its count.
+ * - NODES … RECEIVERS: each resource found, 8 on a module. BACK / NEXT step through the rest. Click a node to show
+ *   only its own resources in the other lists. Click it again to show all. Click a row to open it in RESOURCE.
+ * - RESOURCE: the opened resource, with each field and where the Tap read it from.
+ * - FIND: words typed on the IS-04 module find items in each list (label, second line or id). Each list has groups
+ *   by module (the first word of the label: A566, MATRIX, DA…). ‹ › at the top steps from ALL to each group. When
+ *   a group is picked, a second ‹ › steps its families (the label up to its first number: A566 BUS, A566 GUEST…).
+ *
+ * Used by: the XTM's src/views/discovery-view.ts (Is04View). The other NMOS faces use the list parts
+ * (nmos-module.ts) and the toolkit key (toolkit.ts) through the XTM shell (src/modules/nmos.ts).
  */
 
 import { ShownTimer } from '../../src/modules/visible-loop';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { mountToolkit } from './toolkit';
+import { esc, nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
 
 export { mountToolkit } from './toolkit';
+export { esc, nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
 
+/** The Tap's address. Why: the face reads and writes /api/is04 on the local Tap. */
 const DAEMON = 'http://localhost:8467';
+/** The time between two polls of /api/is04, in ms. Why: the poll runs only while a module of the view shows. */
 const POLL_MS = 3000;
+/** The resource kinds, in the order of their modules. Why: the query, the lists and the groups all use this order. */
 const KINDS = ['nodes', 'devices', 'sources', 'flows', 'senders', 'receivers'] as const;
-/** each module's model number top right (user, 2026-12-11: "is04 A 04 D 04N 04DEV 04S 04F 04R are the module names
- *  and identities"); the IS-04 module itself stays IS-04 */
-// IS in each (user, 2026-12-12: "these need IS in the model number")
+/**
+ * The model number at the top right of each list module.
+ *
+ * Why: the user gave each module a name and an identity (user, 2026-12-11: "is04 A 04 D 04N 04DEV 04S 04F 04R are
+ * the module names and identities"), with IS in each (user, 2026-12-12: "these need IS in the model number"). The
+ * IS-04 module itself keeps the name IS-04.
+ */
 const MODEL: Record<string, string> = { apis: 'IS-04A', nodes: 'IS-04N', devices: 'IS-04DEV', sources: 'IS-04S', flows: 'IS-04F', senders: 'IS-04SND', receivers: 'IS-04R' };
 
-export const esc = (v: unknown) =>
-  String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-const KEY = '<span class="dv-sq" aria-hidden="true"></span>';
-
-/** One M498 of rows (8), its function at the foot, BACK / NEXT when there is more than a page; `groups` (more than one)
- *  a ‹ GROUP › stepper at its top. */
-export function nmosModule(tag: string, label: string, rows: string[], empty: string, pager?: { kind: string; page: number; pages: number; total: number },
-  groups?: { kind: string; list: [string, number][]; group: string | null; subs?: [string, number][]; sub?: string | null }): string {
-  const step = (attr: string, kind: string, list: [string, number][], on: string | null | undefined, all: string) =>
-    `<div class="nmos-group"><button type="button" class="dv-btn" ${attr}="${kind}" data-step="-1" aria-label="Before">‹</button>
-        <span title="${esc(list.map(([n, c]) => `${n} ${c}`).join('\n'))}">${on ? `${esc(on)} · ${list.find(([n]) => n === on)?.[1] ?? 0}` : all}</span>
-        <button type="button" class="dv-btn" ${attr}="${kind}" data-step="1" aria-label="After">›</button></div>`;
-  const grp = groups && (groups.list.length > 1 || groups.group)
-    ? step('data-nmos-group', groups.kind, groups.list, groups.group, `ALL · ${groups.list.length} GROUPS`)
-      + (groups.group && (groups.subs?.length ?? 0) > 1 ? step('data-nmos-sub', groups.kind, groups.subs!, groups.sub, `ALL ${esc(groups.group)} · ${groups.subs!.length}`) : '')
-    : '';
-  const nav = pager && pager.pages > 1
-    ? `<div class="nmos-pager"><button type="button" class="dv-btn" data-nmos-page="${pager.kind}" data-step="-1" ${pager.page ? '' : 'disabled'} aria-label="Back">BACK</button>
-        <span>${pager.page * 8 + 1}–${Math.min(pager.total, pager.page * 8 + 8)} / ${pager.total}</span>
-        <button type="button" class="dv-btn" data-nmos-page="${pager.kind}" data-step="1" ${pager.page + 1 < pager.pages ? '' : 'disabled'} aria-label="Next">NEXT</button></div>`
-    : '';
-  return `<div class="dv-m498 nmos-mod">
-    <div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>${tag}</span></div><div class="wbs-mod-does">${label}</div>${grp}
-    <div class="dv-m498-body">${rows.length ? rows.join('') : `<div class="dv-empty">${empty}</div>`}</div>${nav}
-    <i class="dv-screw dv-screw-bottom"></i>
-  </div>`;
-}
-
-/** A row: name over its second line, lit (`live`) when it glows, open (`open`) when picked. */
-export const nmosRow = (attrs: string, name: string, sub: string, live: boolean, open: boolean, title = '') =>
-  `<div class="dv-row${open ? ' dv-open' : ''}${live ? ' dv-live' : ''}" ${attrs} title="${esc(title)}"><span class="dv-strip">
-    <span class="dv-name">${esc(name)}</span><span class="dv-sub">${esc(sub)}</span></span>${KEY}</div>`;
-
-/** A resource's fields on the strip card: a value short, objects and lists as JSON. */
-export const nmosFields = (o: Record<string, unknown>) => Object.entries(o).map(([k, v]) => {
-  const s = typeof v === 'string' ? v : JSON.stringify(v);
-  return `<div class="nmos-prop"><span class="nmos-pname">${esc(k)}</span><span class="nmos-val">${esc(s === '' ? '—' : s)}</span></div>`;
-}).join('');
-
-/** A foot title written again whole (src/modules/foot-title.ts keeps a split one in data-does). */
-export function setFoot(el: HTMLElement, s: string): void {
-  if ((el.dataset.does ?? el.textContent) !== s) { el.classList.remove('does-split'); el.dataset.does = s; el.textContent = s; }
-}
-
+/**
+ * The IS-04 view: the IS-04 module, the APIS module, one module for each kind, and the RESOURCE module.
+ *
+ * Why: the Discovery bay shows this view in its IS-04 tab. The view polls the Tap only while one of its modules
+ * shows ("lazy off screen").
+ */
 export class Is04View {
   private d: any = null;
   private online: boolean | null = null;
   private page: Record<string, number> = {};
-  /** each list's group shown ('' = all) and the groups it last had */
+  /** The group shown in each list ('' = all), and the groups that each list had at the last poll. */
   private group: Record<string, string> = {};
   private groups: Record<string, [string, number][]> = {};
   private sub: Record<string, string> = {};
@@ -87,8 +65,15 @@ export class Is04View {
   private open = '';
   private key = '';
 
+  /** Keeps the host element. Why: build() draws the view into it. */
   constructor(private el: HTMLElement) {}
 
+  /**
+   * Draws the view, connects the clicks and FIND, and starts the poll.
+   *
+   * Why: discovery-view.ts calls it once when the IS-04 tab is made. FIND waits 250 ms after the last key, so that
+   * one poll goes for each word.
+   */
   build(): this {
     this.el.innerHTML = `
       <section class="dv-m498 nmos-tools" data-rack-break="page" data-rack-group="NMOS IS-04" aria-label="NMOS IS-04">
@@ -122,6 +107,7 @@ export class Is04View {
     return this;
   }
 
+  /** Gives the query string of GET /api/is04 (pages, groups, FIND, node, open). Why: the Tap pages and filters the lists. */
   private query(): string {
     const q = new URLSearchParams();
     for (const k of KINDS) if (this.page[k]) q.set(k, String(this.page[k]));
@@ -134,6 +120,7 @@ export class Is04View {
     return s ? `?${s}` : '';
   }
 
+  /** Reads GET /api/is04 and draws the view again. Why: the face shows what the Tap finds; NO TAP when it does not answer. */
   private poll(): void {
     fetch(`${DAEMON}/api/is04${this.query()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -141,11 +128,17 @@ export class Is04View {
       .catch(() => { this.online = false; this.d = null; this.render(); });
   }
 
+  /** Sends POST /api/is04 (add or remove an API), then polls. Why: the user adds and removes nodes and registries by hand. */
   private post(body: unknown): void {
     fetch(`${DAEMON}/api/is04`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.json()).then((d) => { if (d?.error) alert(d.error); this.poll(); }).catch(() => this.poll());
   }
 
+  /**
+   * Handles each click in the view: Add, × (remove), the group and family steppers, BACK / NEXT and a row.
+   *
+   * Why: one listener on the view's element handles all of its keys, also after each new draw.
+   */
   private click(e: Event): void {
     const t = e.target as HTMLElement;
     if (t.closest('[data-is04-act="add"]')) {
@@ -162,7 +155,7 @@ export class Is04View {
     if (rm) { e.stopPropagation(); this.post({ remove: rm }); return; }
     const gb = t.closest<HTMLElement>('[data-nmos-group]');
     if (gb) {
-      // ‹ › step ALL → each group → ALL
+      // ‹ › steps from ALL to each group, then back to ALL.
       const k = gb.dataset.nmosGroup!, names = ['', ...(this.groups[k] ?? []).map(([n]) => n)];
       const i = Math.max(0, names.indexOf(this.group[k] ?? ''));
       this.group[k] = names[(i + +gb.dataset.step! + names.length) % names.length];
@@ -180,7 +173,7 @@ export class Is04View {
     const row = t.closest<HTMLElement>('[data-is04-open]')?.dataset.is04Open;
     if (row) {
       const [kind, id] = [row.slice(0, row.indexOf('/')), row.slice(row.indexOf('/') + 1)];
-      // a node: the others show only its own (again: all)
+      // A node: the other lists show only its own resources. A second click shows all again.
       if (kind === 'nodes') { this.node = this.node === id ? '' : id; this.page = {}; }
       this.open = this.open === row && kind !== 'nodes' ? '' : row;
       this.key = '';
@@ -188,6 +181,12 @@ export class Is04View {
     }
   }
 
+  /**
+   * Draws the count, the lists and the RESOURCE module from the last poll.
+   *
+   * Why: the face shows the Tap's state. When nothing changed since the last draw, the function draws nothing, so
+   * that the modules are not drawn again without a reason.
+   */
   private render(): void {
     const mode = this.el.querySelector<HTMLElement>('[data-is04-mode]')!;
     if (this.online === false) {
@@ -240,7 +239,11 @@ export class Is04View {
     props.innerHTML = `<div class="nmos-head">${esc(o.label)}</div>${nmosFields({ ...o.json, 'read from': (o.from ?? []).join(', ') })}`;
   }
 
-  /** What a control here is on the TAP, for the card a resting pointer opens. */
+  /**
+   * Gives the Tap API of a control in this view, for the card that opens when the pointer rests on it.
+   *
+   * Why: the API hover card (src/app/api-hover) shows which GET or POST each control uses.
+   */
   private apiOf(el: Element): ApiTarget | null {
     if (!this.el.contains(el)) return null;
     const h = el as HTMLElement, dd = h.dataset;
