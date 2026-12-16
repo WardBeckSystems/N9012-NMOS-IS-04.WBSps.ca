@@ -21,7 +21,7 @@ also installs and runs the **NMOS toolkit** in Docker.
   shows both sources. A resource that the Tap does not see for 1 min goes.
 - The Tap reads each API each 20 s, and only while the tab asks. It reads nothing while the tab is off screen.
 - Senders and receivers carry their device's IS-05 Connection API (`conn`) for the
-  [NMOS IS-05](https://github.com/WardBeckSystems/NMOS-IS-05.WBSps.ca) rack.
+  [NMOS IS-05](https://github.com/WardBeckSystems/NMOS-IS-05.WBSps.ca) bucket.
 
 ## Controls
 
