@@ -1,0 +1,17 @@
+{
+  "view": "discovery-nmos-is-04",
+  "modules": [
+    {
+      "model": "N9012",
+      "keys": 4,
+      "lit": [],
+      "dm": []
+    },
+    {
+      "model": "N9012",
+      "keys": 0,
+      "lit": [],
+      "dm": []
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "views": [
-    {"view": "discovery", "selectors": {"#dvIs04 > .dv-m498": 2, "#dvIs04 [data-is04-list]": 7, "#dvIs04 [data-nmos-kit] button": 3}, "text": ["N9012"], "golden": false}
+    {"view": "discovery", "tab": "NMOS IS-04", "minModules": 2, "models": ["N9012"], "selectors": {"#dvIs04 > .dv-m498": 2, "#dvIs04 [data-is04-list]": 7, "#dvIs04 [data-nmos-kit] button": 3}}
   ],
   "rust": {"crates": ["wbs-is04"]},
   "api": [
