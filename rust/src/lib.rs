@@ -19,6 +19,22 @@
 //! - nvidia.rs: NVIDIA's NMOS controller (Holoscan for Media controller-ui) against that registry, in the lab profile
 //!   only, when the user has pulled its image (GET /api/nmos-toolkit `nvidia`).
 //! - plugin.rs: the plugin that connects the crate to the Tap host.
+//!
+//! Example: the JSON of GET /api/is04 in Rust. Call `start()` first to find what is on the network.
+//!
+//! ```
+//! use wbs_is04::store::{family, group_of, status};
+//!
+//! // The same query as GET /api/is04?kind=senders&rows=8: one page of the senders found.
+//! let d = status("kind=senders&rows=8");
+//! let senders = &d["kinds"]["senders"];
+//! println!("{} senders on {} pages", senders["total"], senders["pages"]);
+//! assert_eq!(senders["total"], 0); // nothing is found before start()
+//!
+//! // The two steps of a list's ‹ › keys.
+//! assert_eq!(group_of("A566 BUS 1"), "A566");
+//! assert_eq!(family("A566 BUS 1"), "A566 BUS");
+//! ```
 
 mod list;
 mod nvidia;

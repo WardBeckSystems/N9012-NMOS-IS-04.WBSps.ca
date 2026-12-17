@@ -1,4 +1,4 @@
-# NMOS IS-04 · WBSps.ca
+# N9012 NMOS IS-04 · WBSps.ca
 
 This module lists each AMWA **NMOS IS-04** (Discovery & Registration) resource that the Ward-Beck Audio Tap finds. It
 also installs and runs the **NMOS toolkit** in Docker.
@@ -16,7 +16,7 @@ also installs and runs the **NMOS toolkit** in Docker.
   processes.
 - **Registry Query APIs:** the Query APIs that Bonjour finds (`_nmos-query._tcp`). The Tap follows each page
   (`Link: rel="next"`).
-- **Added by hand:** a Node API or a Query API that the user types on the IS-04 module.
+- **Added by hand:** a Node API or a Query API that the user types on the IS-04 DISCOVERY module.
 - Each node, device, source, flow, sender and receiver, merged by id. A resource that is registered and also heard
   shows both sources. A resource that the Tap does not see for 1 min goes.
 - The Tap reads each API each 20 s, and only while the tab asks. It reads nothing while the tab is off screen.
@@ -27,16 +27,16 @@ also installs and runs the **NMOS toolkit** in Docker.
 
 | Module | Control | What it does |
 |---|---|---|
-| IS-04 | TOOLKIT | The NMOS toolkit key (see below) |
-| IS-04 | FIND | Words typed here find rows in each list (label, second line or id, any case) |
-| IS-04 | Add | Adds the typed Node API (`http://host:port`) or Query API (`…/x-nmos/query`) |
-| IS-04A (APIS) | × | Removes an API that the user added by hand |
-| IS-04N … IS-04R | Row | Opens the resource in RESOURCE. A node shows only its own resources in the other lists; a second click shows all |
-| IS-04N … IS-04R | ‹ › | Steps from ALL to each group (the first word of the label: A566, MATRIX, DA…). A second ‹ › steps the families of the group (A566 BUS, A566 GUEST…) |
-| IS-04N … IS-04R | BACK / NEXT | Steps through the pages of 8 rows |
-| RESOURCE | – | Each field of the opened resource, and the APIs that the Tap read it from |
+| IS-04 DISCOVERY | TOOLKIT | The NMOS toolkit key (see below) |
+| IS-04 DISCOVERY | FIND | Words typed here find rows in each list (label, second line or id, any case) |
+| IS-04 DISCOVERY | Add | Adds the typed Node API (`http://host:port`) or Query API (`…/x-nmos/query`) |
+| IS-04 APIS | × | Removes an API that the user added by hand |
+| IS-04 NODES … IS-04 RECEIVERS | Row | Opens the resource in IS-04 RESOURCE. A node shows only its own resources in the other lists; a second click shows all |
+| IS-04 NODES … IS-04 RECEIVERS | ‹ › | Steps from ALL to each group (the first word of the label: A566, MATRIX, DA…). A second ‹ › steps the families of the group (A566 BUS, A566 GUEST…) |
+| IS-04 NODES … IS-04 RECEIVERS | BACK / NEXT | Steps through the pages of 8 rows |
+| IS-04 RESOURCE | – | Each field of the opened resource, and the APIs that the Tap read it from |
 
-The model numbers are IS-04A, IS-04N, IS-04DEV, IS-04S, IS-04F, IS-04SND and IS-04R.
+Each module has the model number **N9012**: the port of the Tap's NMOS node. The foot of a module tells what it is.
 
 ## The NMOS toolkit (Docker)
 
@@ -52,7 +52,7 @@ The model numbers are IS-04A, IS-04N, IS-04DEV, IS-04S, IS-04F, IS-04SND and IS-
   profile announces. The Tap's own nodes then register there.
 - A step that only the user can do comes back as a runtime prompt (`fix`): install Docker, start its daemon, or join
   the docker group.
-- The **TOOLKIT** key (`web/toolkit.ts`, `mountToolkit(el)`) is on the IS-04, IS-07 and IS-12 modules:
+- The **TOOLKIT** key (`web/toolkit.ts`, `mountToolkit(el)`) is on the IS-04 DISCOVERY, IS-07 and IS-12 modules:
   - INSTALL pulls the images.
   - LAUNCH starts the containers.
   - TOOLKIT is green while they run. Press it again to stop them.
@@ -74,6 +74,20 @@ The model numbers are IS-04A, IS-04N, IS-04DEV, IS-04S, IS-04F, IS-04SND and IS-
   `nv-controller-config.json` and mounted read only. No NVIDIA registry: the controller reads the nmos-cpp one.
 - STOP stops it with the toolkit; the lab supervision launches it again at most once a minute.
 - The controller connects the Tap's RX 1-16 through the Tap's NMOS node (:9012, IS-05 PATCH; `apps/discovery`).
+
+## How to use
+
+Open **MOIP → DISCOVERY → IS-04**, with the Tap running. Pick a node: the other lists show only what is in it. Pick any
+line: IS-04 RESOURCE shows its fields. The steps of each module are in [module.json](module.json).
+
+## Reuse it
+
+- **As a crate:** `wbs-is04`. `plug()` gives a Tap host the routes below. `store::status(query)` gives the same JSON in
+  Rust; `store::control(body)` adds or removes an API. An example that the tests run is in
+  [rust/src/lib.rs](rust/src/lib.rs).
+- **As a client:** any program can read `GET /api/is04` on the Tap. The Tap reads the network only while something asks.
+- **As face parts:** `nmosModule`, `nmosRow` and `nmosFields` draw a list module in the XTM. `mountToolkit(el)` puts the
+  TOOLKIT key on a module.
 
 ## API (on the Tap, `localhost:8467`)
 
@@ -101,6 +115,7 @@ The Tap keeps the APIs added by hand in `is04.json` beside its log (or in `WBS_I
 | `web/nmos-module.ts` | The parts of an NMOS list module (module, row, fields, foot title), shared with the other NMOS faces |
 | `web/toolkit.ts` | The TOOLKIT key and its runtime prompt |
 | `web/is04.css` | The face's styles |
+| `module.json` | The cards of the modules: what each one is, its core code and its steps |
 | `test/module-test.json` | The checks for `tools/module-test.mjs` (see [TEST.md](TEST.md)) |
 
 The other NMOS faces (IS-05, IS-07, IS-12, BCP-008) import `web/nmos-module.ts` and `web/toolkit.ts` through the XTM

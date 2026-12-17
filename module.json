@@ -1,0 +1,95 @@
+{
+  "modules": [
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 Discovery",
+      "foot": "IS-04 DISCOVERY",
+      "does": "FINDS EVERY NMOS RESOURCE ON THE NETWORK",
+      "view": "discovery",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "engine": { "plugin": "is04", "device": "*" },
+      "io": { "in": "data", "out": "none" },
+      "guide": [
+        "WATCH the count of NODES.",
+        "PUSH FIND and type a name.",
+        "WATCH the lists show only that name.",
+        "PUSH the box and type a node address.",
+        "PUSH ADD.",
+        "WATCH the node show in IS-04 APIS."
+      ]
+    },
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 APIs",
+      "foot": "IS-04 APIS",
+      "does": "THE NODES AND REGISTRIES THAT ARE READ",
+      "view": "discovery",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "engine": { "plugin": "is04", "device": "*" },
+      "io": { "in": "data", "out": "none" },
+      "guide": [
+        "WATCH the lines. Each is one address.",
+        "WATCH the key. Lit means it answers.",
+        "PUSH × to remove one that you added.",
+        "WATCH its line go away."
+      ]
+    },
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 Nodes",
+      "foot": "IS-04 NODES",
+      "does": "THE NODES FOUND",
+      "view": "discovery",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "engine": { "plugin": "is04", "device": "*" },
+      "io": { "in": "data", "out": "none" },
+      "guide": [
+        "PUSH NEXT to see more nodes.",
+        "PICK a node.",
+        "WATCH the other lists show only its parts.",
+        "PICK the same node again.",
+        "WATCH the lists show everything."
+      ]
+    },
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 Lists",
+      "foot": ["IS-04 DEVICES", "IS-04 SOURCES", "IS-04 FLOWS", "IS-04 SENDERS", "IS-04 RECEIVERS"],
+      "does": "THE RESOURCES OF ONE KIND",
+      "view": "discovery",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "engine": { "plugin": "is04", "device": "*" },
+      "io": { "in": "data", "out": "none" },
+      "guide": [
+        "PUSH › to show one group.",
+        "PUSH NEXT to see more lines.",
+        "PICK a line.",
+        "WATCH its fields show in IS-04 RESOURCE."
+      ]
+    },
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 Resource",
+      "does": "EVERY FIELD OF ONE RESOURCE",
+      "view": "discovery",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "engine": { "plugin": "is04", "device": "*" },
+      "io": { "in": "data", "out": "none" },
+      "guide": [
+        "PICK a node in IS-04 NODES.",
+        "PICK a line in IS-04 SENDERS.",
+        "WATCH every field of that sender here."
+      ]
+    }
+  ]
+}

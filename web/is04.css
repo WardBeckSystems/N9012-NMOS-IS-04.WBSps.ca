@@ -32,6 +32,10 @@
 .nmos-group > span { flex: 1 1 auto; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nmos-group .dv-btn { padding: 1px 6px; font-size: 0.6rem; color: var(--wbs-ink, #e6eaee); border-color: currentColor; }
 
+/* A foot title that is less than 1 px too long (IS-04 DEVICES on a narrow module) is not split, and lost two letters to
+   the dots: no dots here */
+.nmos-mod > .wbs-mod-does:not(.does-split) { text-overflow: clip; }
+
 /* the opened resource */
 .dv-m498.nmos-detail { width: 360px; }
 .nmos-props {
