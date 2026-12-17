@@ -346,7 +346,7 @@ node tools/module-test.mjs NMOS-IS-04.WBSps.ca
 
 ## API (on the Tap, `localhost:8467`)
 
-GET  /api/is04?<kind>=<page>&node=<id>&open=<kind>/<id>&rows=8&kind=<only this kind>&q=<words>&<kind>_g=<group>&<kind>_s=<family>
+    GET  /api/is04?<kind>=<page>&node=<id>&open=<kind>/<id>&rows=8&kind=<only this kind>&q=<words>&<kind>_g=<group>&<kind>_s=<family>
          {apis, kinds: {nodes|devices|sources|flows|senders|receivers: {total, page, pages, rows, groups, group, subs, sub}}, open, reading, node}
     POST /api/is04  {"add": "http://host:port", "query": bool} | {"remove": "http://host:port"}
     GET  /api/nmos-toolkit   {checked, docker, version, installed, running, registry, testing, busy, error, fix, links,
