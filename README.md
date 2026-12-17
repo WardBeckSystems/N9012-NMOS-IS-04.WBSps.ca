@@ -1,5 +1,15 @@
 # N9012 NMOS IS-04 · WBSps.ca
 
+<!-- made:top -->
+| Module | What it does | Live module | Archive document | Core code |
+|---|---|---|---|---|
+| **N9012 NMOS IS-04 Discovery** | FINDS EVERY NMOS RESOURCE ON THE NETWORK | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 APIs** | THE NODES AND REGISTRIES THAT ARE READ | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 Nodes** | THE NODES FOUND | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 Lists** | THE RESOURCES OF ONE KIND | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 Resource** | EVERY FIELD OF ONE RESOURCE | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+<!-- /made:top -->
+
 This module lists each AMWA **NMOS IS-04** (Discovery & Registration) resource that the Ward-Beck Audio Tap finds. It
 also installs and runs the **NMOS toolkit** in Docker.
 
@@ -9,19 +19,75 @@ also installs and runs the **NMOS toolkit** in Docker.
   all things found discovered", and "i would like to be able to install and launch docker to install the NMOS
   toolkit").
 
-## What it finds
+## Front
 
-- **Node APIs:** the Node APIs that Bonjour finds (`_nmos-node._tcp`). Also this Tap's own nodes on 127.0.0.1
-  (Discovery :9012, IS-07 :9013, IS-12 :9014), because the Bonjour of one host does not always carry them between
-  processes.
-- **Registry Query APIs:** the Query APIs that Bonjour finds (`_nmos-query._tcp`). The Tap follows each page
-  (`Link: rel="next"`).
-- **Added by hand:** a Node API or a Query API that the user types on the IS-04 DISCOVERY module.
-- Each node, device, source, flow, sender and receiver, merged by id. A resource that is registered and also heard
-  shows both sources. A resource that the Tap does not see for 1 min goes.
-- The Tap reads each API each 20 s, and only while the tab asks. It reads nothing while the tab is off screen.
-- Senders and receivers carry their device's IS-05 Connection API (`conn`) for the
-  [NMOS IS-05](https://github.com/WardBeckSystems/NMOS-IS-05.WBSps.ca) bucket.
+<!-- made:front -->
+<img src="docs/front.png" alt="The front of the N9012 NMOS IS-04 Discovery" height="420">
+<img src="docs/front-n9012-is-04-apis.png" alt="The front of the N9012 NMOS IS-04 APIs" height="420">
+<img src="docs/front-n9012-is-04-nodes.png" alt="The front of the N9012 NMOS IS-04 Nodes" height="420">
+<img src="docs/front-n9012-is-04-devices.png" alt="The front of the N9012 NMOS IS-04 Lists" height="420">
+<img src="docs/front-n9012-nmos-is-04-resource.png" alt="The front of the N9012 NMOS IS-04 Resource" height="420">
+<!-- /made:front -->
+
+## In its bucket
+
+<!-- made:bucket -->
+<img src="docs/bucket.png" alt="The whole bucket: DISCOVERY in the XTM" width="100%">
+<!-- /made:bucket -->
+
+## Its board
+
+<!-- made:board -->
+Hold the model number N9012 for 0.6 s: the board opens.
+
+<img src="docs/pcb.png" alt="The board: IN, GUIDE, CIRCUIT, SETTINGS, OUT" width="100%">
+<!-- /made:board -->
+
+## How to use
+
+<!-- made:use -->
+Open the XTM at [#discovery-2](https://xtm.wbsps.ca/#discovery-2). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
+
+**N9012 NMOS IS-04 Discovery**
+
+1. WATCH the count of NODES.
+2. PUSH FIND and type a name.
+3. WATCH the lists show only that name.
+4. PUSH the box and type a node address.
+5. PUSH ADD.
+6. WATCH the node show in IS-04 APIS.
+
+**N9012 NMOS IS-04 APIs**
+
+1. WATCH the lines. Each is one address.
+2. WATCH the key. Lit means it answers.
+3. PUSH × to remove one that you added.
+4. WATCH its line go away.
+
+**N9012 NMOS IS-04 Nodes**
+
+1. PUSH NEXT to see more nodes.
+2. PICK a node.
+3. WATCH the other lists show only its parts.
+4. PICK the same node again.
+5. WATCH the lists show everything.
+
+**N9012 NMOS IS-04 Lists**
+
+1. PUSH › to show one group.
+2. PUSH NEXT to see more lines.
+3. PICK a line.
+4. WATCH its fields show in IS-04 RESOURCE.
+
+**N9012 NMOS IS-04 Resource**
+
+1. PICK a node in IS-04 NODES.
+2. PICK a line in IS-04 SENDERS.
+3. WATCH every field of that sender here.
+<!-- /made:use -->
+
+Open **MOIP → DISCOVERY → IS-04**, with the Tap running. Pick a node: the other lists show only what is in it. Pick any
+line: IS-04 RESOURCE shows its fields. The steps of each module are in [module.json](module.json).
 
 ## Controls
 
@@ -37,6 +103,209 @@ also installs and runs the **NMOS toolkit** in Docker.
 | IS-04 RESOURCE | – | Each field of the opened resource, and the APIs that the Tap read it from |
 
 Each module has the model number **N9012**: the port of the Tap's NMOS node. The foot of a module tells what it is.
+
+## Ins and outs
+
+<!-- made:io -->
+In: data only, no audio; out: nothing.
+<!-- /made:io -->
+
+## API
+
+<!-- made:api -->
+The Tap answers on `http://localhost:8467`. The answers below are from a Tap with no settings, cut where "…" stands. Send a body with `curl -s localhost:8467/<route> -d '<body>'`.
+
+**`GET /api/is04`**: gives these items.
+
+```json
+{
+  "apis": [],
+  "kinds": {
+    "nodes": { "total": 0, "page": 0, "pages": 1, "rows": [] },
+    "devices": { "total": 0, "page": 0, "pages": 1, "rows": [] },
+    "sources": { "total": 0, "page": 0, "pages": 1, "rows": [] },
+    "flows": { "total": 0, "page": 0, "pages": 1, "rows": [] },
+    "senders": { "total": 0, "page": 0, "pages": 1, "rows": [] },
+    "receivers": { "total": 0, "page": 0, "pages": 1, "rows": [] }
+  },
+  "open": null,
+  "reading": true,
+  "node": null
+}
+```
+
+**`POST /api/is04`**
+
+```jsonc
+{"add":"http://192.0.2.10:8010","query":true}
+   → { "ok": true }
+{"remove":"http://192.0.2.10:8010"}
+   → { "ok": true }
+```
+
+**`GET /api/nmos-toolkit`**
+
+```json
+{
+  "supervised": false,
+  "stopped_by_user": false,
+  "restarts": 0,
+  "checked": true,
+  "docker": "stopped",
+  "version": null,
+  "installed": false,
+  "running": false,
+  "registry": false,
+  "testing": false,
+  "busy": null,
+  "error": null,
+  "fix": {
+    "title": "Start Docker",
+    "why": "Docker is installed but its daemon is not running.",
+    "options": [{ "…": "3 keys" }, "… 1 more"]
+  },
+  "links": {
+    "registry": "http://192.0.2.20:8010/admin/",
+    "testing": "http://192.0.2.20:5000/",
+    "query": "http://192.0.2.20:8010/x-nmos/query/"
+  },
+  "…": "1 more key"
+}
+```
+
+**`POST /api/nmos-toolkit`**
+<!-- /made:api -->
+
+## Hooks and handles
+
+<!-- made:hooks -->
+### DSP and engine
+
+Crate [`wbs-is04`](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src)
+
+| Public item | What it does |
+|---|---|
+| `fn plug()` (`plugin`) | Registers the IS-04 plugin with the host. |
+| `const KINDS: [&str; 6] = ["nodes", "devices", "sources", "flows", "senders" …` (`store`) | The six IS-04 resource kinds, in their order on the bucket. |
+| `fn start()` (`store`) | Loads the APIs added by hand, and starts the two Bonjour finders and the reader. |
+| `fn control(d: &Map<String, Value>) -> Result<Value, String>` (`store`) | POST /api/is04 {add \| remove: "http://host:port"}: adds a Node API by hand ({add, query: true}: a Query API). |
+| `fn start()` (`toolkit`) | Starts the watcher thread. |
+| `fn status() -> Value` (`toolkit`) | GET /api/nmos-toolkit: the state, the fix and the links. |
+| `fn devices() -> Vec<wbs_plugin::Device>` (`toolkit`) | Gives the toolkit's two containers as devices (GET /api/plugins): the nmos-cpp registry (:8010, announced by the Tap while it runs) and the AMWA testing tool (:5000). |
+| `fn control(d: &Map<String, Value>) -> Result<Value, String>` (`toolkit`) | POST /api/nmos-toolkit {do: "install" \| "launch" \| "stop"}: starts the action in the background. |
+| `fn start()` | Starts the finders and the toolkit's watcher. |
+
+Crate [`wbs-is04`](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src)
+
+| Public item | What it does |
+|---|---|
+| `fn plug()` (`plugin`) | Registers the IS-04 plugin with the host. |
+| `const KINDS: [&str; 6] = ["nodes", "devices", "sources", "flows", "senders" …` (`store`) | The six IS-04 resource kinds, in their order on the bucket. |
+| `fn start()` (`store`) | Loads the APIs added by hand, and starts the two Bonjour finders and the reader. |
+| `fn control(d: &Map<String, Value>) -> Result<Value, String>` (`store`) | POST /api/is04 {add \| remove: "http://host:port"}: adds a Node API by hand ({add, query: true}: a Query API). |
+| `fn start()` (`toolkit`) | Starts the watcher thread. |
+| `fn status() -> Value` (`toolkit`) | GET /api/nmos-toolkit: the state, the fix and the links. |
+| `fn devices() -> Vec<wbs_plugin::Device>` (`toolkit`) | Gives the toolkit's two containers as devices (GET /api/plugins): the nmos-cpp registry (:8010, announced by the Tap while it runs) and the AMWA testing tool (:5000). |
+| `fn control(d: &Map<String, Value>) -> Result<Value, String>` (`toolkit`) | POST /api/nmos-toolkit {do: "install" \| "launch" \| "stop"}: starts the action in the background. |
+| `fn start()` | Starts the finders and the toolkit's watcher. |
+
+### Face
+
+| Export | File | What it is |
+|---|---|---|
+| `class Is04View` | [web/index.ts](web/index.ts) | The IS-04 view: the IS-04 module, the APIS module, one module for each kind, and the RESOURCE module. |
+| `const esc` | [web/nmos-module.ts](web/nmos-module.ts) | Escapes text for HTML. |
+| `nmosModule(tag, label, rows, empty, pager?, groups?)` | [web/nmos-module.ts](web/nmos-module.ts) | Gives the HTML of one M498 module of rows (8 rows on a page). |
+| `const nmosRow` | [web/nmos-module.ts](web/nmos-module.ts) | Gives the HTML of one row: the name above its second line. |
+| `const nmosFields` | [web/nmos-module.ts](web/nmos-module.ts) | Gives the HTML of a resource's fields on the strip card. |
+| `setFoot(el, s)` | [web/nmos-module.ts](web/nmos-module.ts) | Writes a foot title again as one whole text. |
+| `mountToolkit(host)` | [web/toolkit.ts](web/toolkit.ts) | Puts the toolkit's keys into `host` (inside a module) and polls while that module shows. |
+
+`data-*` handles (the code looks for them): `data-act`, `data-does`, `data-fix-copy`, `data-fix-dismiss`, `data-is04-act`, `data-is04-find`, `data-is04-list`, `data-is04-mode`, `data-is04-open`, `data-is04-props`, `data-is04-rm`, `data-is04-title`, `data-is04-url`, `data-kit`, `data-kit-open`, `data-kit-state`, `data-nmos-group`, `data-nmos-kit`, `data-nmos-page`, `data-nmos-sub`, `data-step`.
+
+`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-is04-api`, `data-is04-rm-host`, `data-rack-break`, `data-rack-group`, `data-rack-units`.
+<!-- /made:hooks -->
+
+## Build with it
+
+<!-- made:build -->
+The crate `wbs-is04` is a member of the workspace of the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap), where this repo is `modules/NMOS-IS-04.WBSps.ca`. It builds there, not alone. Another crate of the workspace uses it with:
+
+```toml
+[dependencies]
+wbs-is04 = { path = "../../NMOS-IS-04.WBSps.ca/rust" }
+```
+
+The example [rust/src/lib.rs](rust/src/lib.rs):
+
+```rust
+use wbs_is04::store::{family, group_of, status};
+
+// The same query as GET /api/is04?kind=senders&rows=8: one page of the senders found.
+let d = status("kind=senders&rows=8");
+let senders = &d["kinds"]["senders"];
+println!("{} senders on {} pages", senders["total"], senders["pages"]);
+assert_eq!(senders["total"], 0); // nothing is found before start()
+
+// The two steps of a list's ‹ › keys.
+assert_eq!(group_of("A566 BUS 1"), "A566");
+assert_eq!(family("A566 BUS 1"), "A566 BUS");
+```
+
+Build and test:
+
+```sh
+git clone --recurse-submodules https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap && cd Ward-Beck-Audio-Tap
+cargo test -p wbs-is04
+
+# the face, in the XTM
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm install && npx vite
+```
+<!-- /made:build -->
+
+## Reuse it
+
+<!-- made:reuse -->
+- **As a Tap plugin**: `wbs-is04` plugs into the Audio Tap. Put it in the dependencies of `host/`; the host finds its `plug()`. Leave it out, and the Tap runs without it.
+- **As a face**: the XTM mounts this repo as `NMOS-IS-04.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/views/discovery-view.ts`):
+
+  ```ts
+  import { Is04View } from '../../NMOS-IS-04.WBSps.ca/web';
+  ```
+- **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
+<!-- /made:reuse -->
+
+- **As a crate:** `wbs-is04`. `plug()` gives a Tap host the routes below. `store::status(query)` gives the same JSON in
+  Rust; `store::control(body)` adds or removes an API. An example that the tests run is in
+  [rust/src/lib.rs](rust/src/lib.rs).
+- **As a client:** any program can read `GET /api/is04` on the Tap. The Tap reads the network only while something asks.
+- **As face parts:** `nmosModule`, `nmosRow` and `nmosFields` draw a list module in the XTM. `mountToolkit(el)` puts the
+  TOOLKIT key on a module.
+
+## Test
+
+<!-- made:test -->
+The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
+
+```sh
+node tools/module-test.mjs NMOS-IS-04.WBSps.ca
+```
+<!-- /made:test -->
+
+## What it finds
+
+- **Node APIs:** the Node APIs that Bonjour finds (`_nmos-node._tcp`). Also this Tap's own nodes on 127.0.0.1
+  (Discovery :9012, IS-07 :9013, IS-12 :9014), because the Bonjour of one host does not always carry them between
+  processes.
+- **Registry Query APIs:** the Query APIs that Bonjour finds (`_nmos-query._tcp`). The Tap follows each page
+  (`Link: rel="next"`).
+- **Added by hand:** a Node API or a Query API that the user types on the IS-04 DISCOVERY module.
+- Each node, device, source, flow, sender and receiver, merged by id. A resource that is registered and also heard
+  shows both sources. A resource that the Tap does not see for 1 min goes.
+- The Tap reads each API each 20 s, and only while the tab asks. It reads nothing while the tab is off screen.
+- Senders and receivers carry their device's IS-05 Connection API (`conn`) for the
+  [NMOS IS-05](https://github.com/WardBeckSystems/NMOS-IS-05.WBSps.ca) bucket.
 
 ## The NMOS toolkit (Docker)
 
@@ -75,23 +344,9 @@ Each module has the model number **N9012**: the port of the Tap's NMOS node. The
 - STOP stops it with the toolkit; the lab supervision launches it again at most once a minute.
 - The controller connects the Tap's RX 1-16 through the Tap's NMOS node (:9012, IS-05 PATCH; `apps/discovery`).
 
-## How to use
-
-Open **MOIP → DISCOVERY → IS-04**, with the Tap running. Pick a node: the other lists show only what is in it. Pick any
-line: IS-04 RESOURCE shows its fields. The steps of each module are in [module.json](module.json).
-
-## Reuse it
-
-- **As a crate:** `wbs-is04`. `plug()` gives a Tap host the routes below. `store::status(query)` gives the same JSON in
-  Rust; `store::control(body)` adds or removes an API. An example that the tests run is in
-  [rust/src/lib.rs](rust/src/lib.rs).
-- **As a client:** any program can read `GET /api/is04` on the Tap. The Tap reads the network only while something asks.
-- **As face parts:** `nmosModule`, `nmosRow` and `nmosFields` draw a list module in the XTM. `mountToolkit(el)` puts the
-  TOOLKIT key on a module.
-
 ## API (on the Tap, `localhost:8467`)
 
-    GET  /api/is04?<kind>=<page>&node=<id>&open=<kind>/<id>&rows=8&kind=<only this kind>&q=<words>&<kind>_g=<group>&<kind>_s=<family>
+GET  /api/is04?<kind>=<page>&node=<id>&open=<kind>/<id>&rows=8&kind=<only this kind>&q=<words>&<kind>_g=<group>&<kind>_s=<family>
          {apis, kinds: {nodes|devices|sources|flows|senders|receivers: {total, page, pages, rows, groups, group, subs, sub}}, open, reading, node}
     POST /api/is04  {"add": "http://host:port", "query": bool} | {"remove": "http://host:port"}
     GET  /api/nmos-toolkit   {checked, docker, version, installed, running, registry, testing, busy, error, fix, links,
