@@ -3,11 +3,11 @@
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **N9012 NMOS IS-04 Discovery** | FINDS EVERY NMOS RESOURCE ON THE NETWORK | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
-| **N9012 NMOS IS-04 APIs** | THE NODES AND REGISTRIES THAT ARE READ | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
-| **N9012 NMOS IS-04 Nodes** | THE NODES FOUND | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
-| **N9012 NMOS IS-04 Lists** | THE RESOURCES OF ONE KIND | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
-| **N9012 NMOS IS-04 Resource** | EVERY FIELD OF ONE RESOURCE | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 Discovery** | FINDS EVERY NMOS RESOURCE ON THE NETWORK | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 APIs** | THE NODES AND REGISTRIES THAT ARE READ | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 Nodes** | THE NODES FOUND | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 Lists** | THE RESOURCES OF ONE KIND | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
+| **N9012 NMOS IS-04 Resource** | EVERY FIELD OF ONE RESOURCE | [#discovery-2](https://xtm.wbsps.ca/#discovery-2) | new module | [wbs-is04](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/tree/main/rust/src) |
 <!-- /made:top -->
 
 This module lists each AMWA **NMOS IS-04** (Discovery & Registration) resource that the Ward-Beck Audio Tap finds. It
@@ -181,7 +181,7 @@ The Tap answers on `http://localhost:8467`. The answers below are from a Tap wit
 <!-- made:hooks -->
 ### DSP and engine
 
-Crate [`wbs-is04`](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src)
+Crate [`wbs-is04`](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/tree/main/rust/src)
 
 | Public item | What it does |
 |---|---|
@@ -195,7 +195,7 @@ Crate [`wbs-is04`](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/m
 | `fn control(d: &Map<String, Value>) -> Result<Value, String>` (`toolkit`) | POST /api/nmos-toolkit {do: "install" \| "launch" \| "stop"}: starts the action in the background. |
 | `fn start()` | Starts the finders and the toolkit's watcher. |
 
-Crate [`wbs-is04`](https://github.com/WardBeckSystems/NMOS-IS-04.WBSps.ca/tree/main/rust/src)
+Crate [`wbs-is04`](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/tree/main/rust/src)
 
 | Public item | What it does |
 |---|---|
@@ -305,7 +305,7 @@ node tools/module-test.mjs NMOS-IS-04.WBSps.ca
   shows both sources. A resource that the Tap does not see for 1 min goes.
 - The Tap reads each API each 20 s, and only while the tab asks. It reads nothing while the tab is off screen.
 - Senders and receivers carry their device's IS-05 Connection API (`conn`) for the
-  [NMOS IS-05](https://github.com/WardBeckSystems/NMOS-IS-05.WBSps.ca) bucket.
+  [NMOS IS-05](https://github.com/WardBeckSystems/N705-NMOS-IS-05.WBSps.ca) bucket.
 
 ## The NMOS toolkit (Docker)
 

@@ -8,7 +8,7 @@
       "view": "discovery",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "core": { "repo": "WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
       "engine": { "plugin": "is04", "device": "*" },
       "io": { "in": "data", "out": "none" },
       "guide": [
@@ -28,7 +28,7 @@
       "view": "discovery",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "core": { "repo": "WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
       "engine": { "plugin": "is04", "device": "*" },
       "io": { "in": "data", "out": "none" },
       "guide": [
@@ -46,7 +46,7 @@
       "view": "discovery",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "core": { "repo": "WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
       "engine": { "plugin": "is04", "device": "*" },
       "io": { "in": "data", "out": "none" },
       "guide": [
@@ -65,7 +65,7 @@
       "view": "discovery",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "core": { "repo": "WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
       "engine": { "plugin": "is04", "device": "*" },
       "io": { "in": "data", "out": "none" },
       "guide": [
@@ -82,7 +82,7 @@
       "view": "discovery",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
+      "core": { "repo": "WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca", "path": "rust/src", "crate": "wbs-is04" },
       "engine": { "plugin": "is04", "device": "*" },
       "io": { "in": "data", "out": "none" },
       "guide": [
