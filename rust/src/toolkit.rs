@@ -1,24 +1,24 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The NMOS toolkit in Docker: two containers that the Tap installs, starts, stops and watches.
+//! The NMOS (Networked Media Open Specifications) toolkit in Docker: two containers that the Tap installs, starts, stops and watches.
 //!
 //! Why: the user asked for it (user, 2026-12-09: "i would like to be able to install and launch docker to install the
 //! NMOS toolkit … a button on an IS-12 and IS-07 module"). It is a separate file because the toolkit is a job apart
 //! from the IS-04 lists (store.rs, list.rs). plugin.rs calls status(), control() and devices(); lib.rs calls start().
 //!
 //! The containers:
-//! - wbs-nmos-registry: rhastie/nmos-cpp (Sony nmos-cpp). It has the IS-04 Registration + Query API on :8010 (the
+//! - wbs-nmos-registry: rhastie/nmos-cpp (Sony nmos-cpp). It has the IS-04 Registration + Query API (Application Programming Interface) on :8010 (the
 //!   query WebSocket on :8011), the nmos-js controller at http://<host>:8010/admin/ (with its IS-12 client), and an
-//!   MQTT broker on :1883 (IS-07 over MQTT; it announces itself as `_nmos-mqtt._tcp`).
-//! - wbs-nmos-testing: amwa/nmos-testing, the AMWA test suite at http://<host>:5000/.
+//!   MQTT (Message Queuing Telemetry Transport) broker on :1883 (IS-07 over MQTT; it announces itself as `_nmos-mqtt._tcp`).
+//! - wbs-nmos-testing: amwa/nmos-testing, the AMWA (Advanced Media Workflow Association) test suite at http://<host>:5000/.
 //!
 //! Both run with --network host and --restart unless-stopped: they start again with the machine until the user
 //! stops them here. The own Bonjour of nmos-cpp cannot announce the registry beside the host's avahi. Thus the Tap
-//! announces it (`_nmos-register._tcp` and `_nmos-query._tcp` at :8010, pri 10) while the container runs. The Tap's
+//! announces it (`_nmos-register._tcp` and `_nmos-query._tcp` at :8010, priority 10) while the container runs. The Tap's
 //! own nodes (Discovery, IS-07, IS-12) then register there.
 //!
 //! The steps that only the user can do (install Docker, start its daemon, join the docker group) come back as `fix`.
 //! The page shows them in its runtime prompt (first for this session, then for always). GET never starts an action.
-//! A watcher reads Docker's state each 5 s while a client asks, else each minute, so that the announcement stays
+//! A watcher reads Docker's state each 5 seconds while a client asks, else each minute, so that the announcement stays
 //! true.
 //!
 //! The lab profile (gate `docker_extras`, Tap #11) supervises the toolkit: after the first check with Docker ok, the
@@ -36,15 +36,15 @@ use std::time::{Duration, Instant};
 use wbs_common::run_cmd_full;
 
 /// The image of the registry (Sony nmos-cpp). Why: install and launch pull and run it.
-const REG_IMAGE: &str = "rhastie/nmos-cpp:latest";
+const REGISTRY_IMAGE: &str = "rhastie/nmos-cpp:latest";
 /// The image of the AMWA testing tool. Why: install and launch pull and run it.
 const TEST_IMAGE: &str = "amwa/nmos-testing:latest";
 /// The container name of the registry. Why: check, launch and stop find the container by this name.
-const REG: &str = "wbs-nmos-registry";
+const REGISTRY: &str = "wbs-nmos-registry";
 /// The container name of the testing tool. Why: check, launch and stop find the container by this name.
 const TEST: &str = "wbs-nmos-testing";
 /// The port of the registry and its controller. Why: the links, the announcement and the port check use it.
-const REG_PORT: u16 = 8010;
+const REGISTRY_PORT: u16 = 8010;
 /// The port of the testing tool. Why: the links and the port check use it.
 const TEST_PORT: u16 = 5000;
 
@@ -52,7 +52,7 @@ const TEST_PORT: u16 = 5000;
 ///
 /// Why: GET /api/nmos-toolkit and the devices list read this state; they never call Docker.
 #[derive(Default, Clone)]
-struct St {
+struct ToolkitState {
     /// "missing" (no docker command) | "stopped" (no daemon) | "denied" (not in the docker group) | "ok"
     docker: String,
     version: Option<String>,
@@ -68,15 +68,15 @@ struct St {
 }
 
 /// Locks the toolkit's state. Why: the watcher, the actions and the API share it.
-fn st() -> MutexGuard<'static, St> {
-    static S: OnceLock<Mutex<St>> = OnceLock::new();
-    S.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner())
+fn toolkit_state() -> MutexGuard<'static, ToolkitState> {
+    static STATE: OnceLock<Mutex<ToolkitState>> = OnceLock::new();
+    STATE.get_or_init(Default::default).lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// The time of the last GET. Why: the watcher checks each 5 s while a client asks, else each minute.
+/// The time of the last GET. Why: the watcher checks each 5 seconds while a client asks, else each minute.
 fn asked() -> &'static Mutex<Option<Instant>> {
-    static A: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
-    A.get_or_init(|| Mutex::new(None))
+    static ASKED: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
+    ASKED.get_or_init(|| Mutex::new(None))
 }
 
 /// The shortest time between two launches of the supervision. Why: a container that fails must not loop.
@@ -85,15 +85,15 @@ const RETRY: Duration = Duration::from_secs(60);
 /// The supervision of the lab profile: the time of the last launch and the number of launches after the first.
 /// Why: GET shows `restarts`, and the watcher waits RETRY between two launches.
 #[derive(Default)]
-struct Sup {
+struct Supervision {
     last: Option<Instant>,
     launches: u32,
 }
 
 /// Locks the supervision state. Why: the watcher writes it and GET reads it.
-fn sup() -> MutexGuard<'static, Sup> {
-    static S: OnceLock<Mutex<Sup>> = OnceLock::new();
-    S.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner())
+fn supervision() -> MutexGuard<'static, Supervision> {
+    static SUPERVISION: OnceLock<Mutex<Supervision>> = OnceLock::new();
+    SUPERVISION.get_or_init(Default::default).lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Gives the file that holds the user's STOP (beside tap.json). Why: the hold must stay after a restart of the Tap.
@@ -108,10 +108,10 @@ fn stopped_by_user() -> bool {
 
 /// Keeps or clears the user's STOP. Why: STOP sets it, LAUNCH clears it.
 fn set_stopped_by_user(on: bool) {
-    let f = stopped_file();
-    let r = if on { f.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&f, "")) } else { std::fs::remove_file(&f).or(Ok(())) };
-    if let Err(e) = r {
-        wbs_log::warn("IS-04", &format!("{}: {e}", f.display()));
+    let file = stopped_file();
+    let result = if on { file.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&file, "")) } else { std::fs::remove_file(&file).or(Ok(())) };
+    if let Err(error) = result {
+        wbs_log::warn("IS-04", &format!("{}: {error}", file.display()));
     }
 }
 
@@ -119,36 +119,36 @@ fn set_stopped_by_user(on: bool) {
 /// the user did not press STOP, no action runs, and the last launch is RETRY or more ago (or there was none).
 ///
 /// Why: one rule, which the watcher uses and the tests check.
-fn should_launch(gate: bool, s: &St, user_stopped: bool, since_last: Option<Duration>) -> bool {
-    gate && s.docker == "ok" && !s.running.iter().all(|x| *x) && !user_stopped && s.busy.is_none() && since_last.is_none_or(|d| d >= RETRY)
+fn should_launch(gate: bool, state: &ToolkitState, user_stopped: bool, since_last: Option<Duration>) -> bool {
+    gate && state.docker == "ok" && !state.running.iter().all(|running| *running) && !user_stopped && state.busy.is_none() && since_last.is_none_or(|elapsed| elapsed >= RETRY)
 }
 
 /// Launches the toolkit when should_launch() says so, and counts the launches after the first.
 /// Why: the watcher calls it after each check in the lab profile.
 fn supervise() {
-    let s = st().clone();
-    let since = sup().last.map(|t| t.elapsed());
-    if !should_launch(wbs_common::profile::gates().docker_extras, &s, stopped_by_user(), since) {
+    let state = toolkit_state().clone();
+    let since = supervision().last.map(|launched| launched.elapsed());
+    if !should_launch(wbs_common::profile::gates().docker_extras, &state, stopped_by_user(), since) {
         return;
     }
     {
-        let mut p = sup();
-        if p.last.is_some() {
-            p.launches += 1;
+        let mut supervision = supervision();
+        if supervision.last.is_some() {
+            supervision.launches += 1;
         }
-        p.last = Some(Instant::now());
+        supervision.last = Some(Instant::now());
     }
     wbs_log::info("IS-04", if since.is_some() { "NMOS toolkit: a container stopped; the lab profile launches it again" } else { "NMOS toolkit: the lab profile launches it" });
     let _ = run("launch".into(), launch);
 }
 
-/// Runs `docker <args>` with a time limit, and gives its output and exit code (None when it did not start).
+/// Runs `docker <arguments>` with a time limit, and gives its output and exit code (None when it did not start).
 ///
 /// Why: each check and each action calls the docker command.
-fn docker(args: &[&str], secs: u64) -> Option<(String, i32)> {
-    let mut a = vec!["docker"];
-    a.extend_from_slice(args);
-    run_cmd_full(&a, Duration::from_secs(secs))
+fn docker(arguments: &[&str], seconds: u64) -> Option<(String, i32)> {
+    let mut command = vec!["docker"];
+    command.extend_from_slice(arguments);
+    run_cmd_full(&command, Duration::from_secs(seconds))
 }
 
 /// Gives the reason why the daemon does not answer: "stopped" (not running) or "denied" (this user may not use it).
@@ -158,7 +158,7 @@ fn daemon_why() -> &'static str {
     #[cfg(unix)]
     {
         match std::os::unix::net::UnixStream::connect("/var/run/docker.sock") {
-            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => "denied",
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => "denied",
             _ => "stopped",
         }
     }
@@ -172,26 +172,26 @@ fn daemon_why() -> &'static str {
 ///
 /// Why: the watcher and each finished action call it, so that GET shows the true state.
 fn check() {
-    let (busy, error) = { let s = st(); (s.busy.clone(), s.error.clone()) };
-    let mut n = St { busy, error, checked: true, ..Default::default() };
+    let (busy, error) = { let state = toolkit_state(); (state.busy.clone(), state.error.clone()) };
+    let mut fresh = ToolkitState { busy, error, checked: true, ..Default::default() };
     match docker(&["version", "--format", "{{.Server.Version}}"], 6) {
-        None => n.docker = "missing".into(),
-        Some((out, 0)) => {
-            n.docker = "ok".into();
-            n.version = Some(out.trim().to_string());
-            for (i, img) in [REG_IMAGE, TEST_IMAGE].iter().enumerate() {
-                n.images[i] = docker(&["image", "inspect", "-f", "{{.Id}}", img], 6).is_some_and(|(_, c)| c == 0);
+        None => fresh.docker = "missing".into(),
+        Some((output, 0)) => {
+            fresh.docker = "ok".into();
+            fresh.version = Some(output.trim().to_string());
+            for (position, image) in [REGISTRY_IMAGE, TEST_IMAGE].iter().enumerate() {
+                fresh.images[position] = docker(&["image", "inspect", "-f", "{{.Id}}", image], 6).is_some_and(|(_, exit_code)| exit_code == 0);
             }
-            for (i, name) in [REG, TEST].iter().enumerate() {
-                n.running[i] = docker(&["inspect", "-f", "{{.State.Running}}", name], 6).is_some_and(|(o, c)| c == 0 && o.trim() == "true");
+            for (position, name) in [REGISTRY, TEST].iter().enumerate() {
+                fresh.running[position] = docker(&["inspect", "-f", "{{.State.Running}}", name], 6).is_some_and(|(output, exit_code)| exit_code == 0 && output.trim() == "true");
             }
         }
-        Some(_) => n.docker = daemon_why().into(),
+        Some(_) => fresh.docker = daemon_why().into(),
     }
-    let reg = n.running[0];
-    *st() = n;
+    let registry_runs = fresh.running[0];
+    *toolkit_state() = fresh;
     // Announce only while the install profile announces (listen, local and a dry run do not). Else withdraw.
-    announce(reg && wbs_common::profile::announce());
+    announce(registry_runs && wbs_common::profile::announce());
 }
 
 /// Announces the registry on Bonjour, or withdraws it.
@@ -200,28 +200,28 @@ fn check() {
 /// and the Tap may announce.
 fn announce(on: bool) {
     static FULL: Mutex<Vec<String>> = Mutex::new(Vec::new());
-    let mut m = FULL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut announced = FULL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     // Nothing to announce and nothing to withdraw: no Bonjour daemon (it joins 224.0.0.251; Tap #9 local only).
-    if !on && m.is_empty() {
+    if !on && announced.is_empty() {
         return;
     }
-    let Some(d) = crate::mdns() else { return };
-    if on && m.is_empty() {
+    let Some(daemon) = crate::mdns() else { return };
+    if on && announced.is_empty() {
         let host = wbs_net::host_v4();
         let name = format!("Ward-Beck NMOS registry {}", wbs_sdp::host_name());
-        let props = [("api_proto", "http"), ("api_ver", "v1.0,v1.1,v1.2,v1.3"), ("api_auth", "false"), ("pri", "10")];
-        for ty in ["_nmos-register._tcp.local.", "_nmos-query._tcp.local."] {
-            if let Ok(info) = mdns_sd::ServiceInfo::new(ty, &name, &wbs_sdp::mdns_host(), host.to_string(), REG_PORT, &props[..]) {
-                let full = info.get_fullname().to_string();
-                if d.register(info).is_ok() {
-                    m.push(full);
+        let properties = [("api_proto", "http"), ("api_ver", "v1.0,v1.1,v1.2,v1.3"), ("api_auth", "false"), ("pri", "10")];
+        for service_type in ["_nmos-register._tcp.local.", "_nmos-query._tcp.local."] {
+            if let Ok(service) = mdns_sd::ServiceInfo::new(service_type, &name, &wbs_sdp::mdns_host(), host.to_string(), REGISTRY_PORT, &properties[..]) {
+                let full = service.get_fullname().to_string();
+                if daemon.register(service).is_ok() {
+                    announced.push(full);
                 }
             }
         }
-        wbs_log::info("IS-04", &format!("NMOS toolkit registry announced at http://{host}:{REG_PORT}"));
-    } else if !on && !m.is_empty() {
-        for full in m.drain(..) {
-            let _ = d.unregister(&full);
+        wbs_log::info("IS-04", &format!("NMOS toolkit registry announced at http://{host}:{REGISTRY_PORT}"));
+    } else if !on && !announced.is_empty() {
+        for full in announced.drain(..) {
+            let _ = daemon.unregister(&full);
         }
         wbs_log::info("IS-04", "NMOS toolkit registry withdrawn");
     }
@@ -237,14 +237,14 @@ pub fn start() {
             let mut last: Option<Instant> = None;
             while !wbs_common::is_shutting_down() {
                 std::thread::sleep(Duration::from_millis(500));
-                let watched = asked().lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_secs(30));
-                let every = if watched || st().busy.is_some() { 5 } else { 60 };
-                if last.is_none_or(|t| t.elapsed() >= Duration::from_secs(every)) {
+                let watched = asked().lock().unwrap().is_some_and(|asked_at| asked_at.elapsed() < Duration::from_secs(30));
+                let every = if watched || toolkit_state().busy.is_some() { 5 } else { 60 };
+                if last.is_none_or(|checked_at| checked_at.elapsed() >= Duration::from_secs(every)) {
                     last = Some(Instant::now());
                     check();
                     supervise();
-                    let s = st().clone();
-                    crate::nvidia::tick(docker, s.docker == "ok", s.running[0], stopped_by_user(), REG_PORT);
+                    let state = toolkit_state().clone();
+                    crate::nvidia::tick(docker, state.docker == "ok", state.running[0], stopped_by_user(), REGISTRY_PORT);
                 }
             }
             announce(false);
@@ -260,9 +260,9 @@ fn taken(port: u16) -> bool {
 /// Gives the runtime prompt for Docker's state (title, reason, commands), or null when Docker is ok.
 ///
 /// Why: only the user can install or start Docker, or join the docker group, with sudo.
-fn fix(s: &St) -> Value {
+fn fix(state: &ToolkitState) -> Value {
     let linux = cfg!(target_os = "linux");
-    match s.docker.as_str() {
+    match state.docker.as_str() {
         "missing" if linux => {
             let apt = std::path::Path::new("/usr/bin/apt-get").exists();
             let install = if apt { "sudo apt-get install -y docker.io && sudo usermod -aG docker $USER" } else { "sudo dnf install -y docker && sudo systemctl enable --now docker && sudo usermod -aG docker $USER" };
@@ -287,18 +287,18 @@ fn fix(s: &St) -> Value {
 /// Why: the TOOLKIT key on the IS-04, IS-07 and IS-12 modules polls it.
 pub fn status() -> Value {
     *asked().lock().unwrap() = Some(Instant::now());
-    let s = st().clone();
+    let state = toolkit_state().clone();
     let host = wbs_net::host_v4();
-    let installed = s.images.iter().all(|x| *x);
-    let running = s.running.iter().all(|x| *x);
+    let installed = state.images.iter().all(|installed| *installed);
+    let running = state.running.iter().all(|running| *running);
     let user_stopped = stopped_by_user();
     json!({
         "supervised": wbs_common::profile::gates().docker_extras && !user_stopped, "stopped_by_user": user_stopped,
-        "restarts": sup().launches,
-        "checked": s.checked, "docker": s.docker, "version": s.version, "installed": installed, "running": running,
-        "registry": s.running[0], "testing": s.running[1], "busy": s.busy, "error": s.error, "fix": fix(&s),
-        "links": { "registry": format!("http://{host}:{REG_PORT}/admin/"), "testing": format!("http://{host}:{TEST_PORT}/"),
-                   "query": format!("http://{host}:{REG_PORT}/x-nmos/query/") },
+        "restarts": supervision().launches,
+        "checked": state.checked, "docker": state.docker, "version": state.version, "installed": installed, "running": running,
+        "registry": state.running[0], "testing": state.running[1], "busy": state.busy, "error": state.error, "fix": fix(&state),
+        "links": { "registry": format!("http://{host}:{REGISTRY_PORT}/admin/"), "testing": format!("http://{host}:{TEST_PORT}/"),
+                   "query": format!("http://{host}:{REGISTRY_PORT}/x-nmos/query/") },
         "nvidia": crate::nvidia::status(host),
     })
 }
@@ -309,50 +309,50 @@ pub fn status() -> Value {
 /// Why: the devices list shows what this plugin runs. The call is fast: it reads the watcher's last state, with no
 /// docker call.
 pub fn devices() -> Vec<wbs_plugin::Device> {
-    devices_of(&st())
+    devices_of(&toolkit_state())
 }
 
 /// Gives the two devices from a state. Why: devices() and the test use it.
-fn devices_of(s: &St) -> Vec<wbs_plugin::Device> {
-    [(0, "registry", "NMOS REGISTRY", "nmos-registry", REG, REG_IMAGE, REG_PORT), (1, "testing", "NMOS TESTING", "nmos-testing", TEST, TEST_IMAGE, TEST_PORT)]
+fn devices_of(state: &ToolkitState) -> Vec<wbs_plugin::Device> {
+    [(0, "registry", "NMOS REGISTRY", "nmos-registry", REGISTRY, REGISTRY_IMAGE, REGISTRY_PORT), (1, "testing", "NMOS TESTING", "nmos-testing", TEST, TEST_IMAGE, TEST_PORT)]
         .into_iter()
-        .map(|(i, id, label, kind, container, image, port)| wbs_plugin::Device {
+        .map(|(position, id, label, kind, container, image, port)| wbs_plugin::Device {
             id: id.into(),
             label: label.into(),
             kind: kind.into(),
-            on: s.running[i],
+            on: state.running[position],
             writes: Vec::new(),
             reads: Vec::new(),
             endpoints: vec![format!("/api/nmos-toolkit#{id}")],
-            extra: json!({"container": container, "image": image, "installed": s.images[i], "port": port, "docker": s.docker, "busy": s.busy}),
+            extra: json!({"container": container, "image": image, "installed": state.images[position], "port": port, "docker": state.docker, "busy": state.busy}),
         })
         .collect()
 }
 
 /// Sets the action that runs (None: no action) and its error. Why: GET shows what the toolkit does now.
-fn set_busy(b: Option<&str>, e: Option<String>) {
-    let mut s = st();
-    s.busy = b.map(str::to_string);
-    if b.is_some() || e.is_some() {
-        s.error = e;
+fn set_busy(busy: Option<&str>, error: Option<String>) {
+    let mut state = toolkit_state();
+    state.busy = busy.map(str::to_string);
+    if busy.is_some() || error.is_some() {
+        state.error = error;
     }
 }
 
-/// Pulls one image (max. 30 min). Why: install() calls it for each image that is not there.
-fn pull(img: &str) -> Result<(), String> {
-    set_busy(Some(&format!("pulling {img}")), None);
-    match docker(&["pull", "-q", img], 1800) {
+/// Pulls one image (at most 30 minutes). Why: install() calls it for each image that is not there.
+fn pull(image: &str) -> Result<(), String> {
+    set_busy(Some(&format!("pulling {image}")), None);
+    match docker(&["pull", "-q", image], 1800) {
         Some((_, 0)) => Ok(()),
-        Some((_, c)) => Err(format!("docker pull {img} failed ({c})")),
+        Some((_, exit_code)) => Err(format!("docker pull {image} failed ({exit_code})")),
         None => Err("docker did not start".into()),
     }
 }
 
 /// Pulls each image that is not installed. Why: the INSTALL key; launch() also calls it first.
 fn install() -> Result<(), String> {
-    for img in [REG_IMAGE, TEST_IMAGE] {
-        if docker(&["image", "inspect", "-f", "{{.Id}}", img], 6).is_none_or(|(_, c)| c != 0) {
-            pull(img)?;
+    for image in [REGISTRY_IMAGE, TEST_IMAGE] {
+        if docker(&["image", "inspect", "-f", "{{.Id}}", image], 6).is_none_or(|(_, exit_code)| exit_code != 0) {
+            pull(image)?;
         }
     }
     Ok(())
@@ -363,15 +363,15 @@ fn install() -> Result<(), String> {
 /// Why: the LAUNCH key. An old container is removed first; a port that something else holds stops the launch.
 fn launch() -> Result<(), String> {
     install()?;
-    for (name, img, port) in [(REG, REG_IMAGE, REG_PORT), (TEST, TEST_IMAGE, TEST_PORT)] {
+    for (name, image, port) in [(REGISTRY, REGISTRY_IMAGE, REGISTRY_PORT), (TEST, TEST_IMAGE, TEST_PORT)] {
         set_busy(Some(&format!("starting {name}")), None);
         let _ = docker(&["rm", "-f", name], 30);
         if taken(port) {
             return Err(format!("port {port} is taken by something else"));
         }
-        match docker(&["run", "-d", "--name", name, "--network", "host", "--restart", "unless-stopped", img], 120) {
-            Some((_, 0)) => wbs_log::info("IS-04", &format!("NMOS toolkit: {name} started ({img})")),
-            Some((_, c)) => return Err(format!("docker run {name} failed ({c})")),
+        match docker(&["run", "-d", "--name", name, "--network", "host", "--restart", "unless-stopped", image], 120) {
+            Some((_, 0)) => wbs_log::info("IS-04", &format!("NMOS toolkit: {name} started ({image})")),
+            Some((_, exit_code)) => return Err(format!("docker run {name} failed ({exit_code})")),
             None => return Err("docker did not start".into()),
         }
     }
@@ -383,7 +383,7 @@ fn launch() -> Result<(), String> {
 fn stop() -> Result<(), String> {
     set_stopped_by_user(true);
     set_busy(Some("stopping"), None);
-    for name in [REG, TEST] {
+    for name in [REGISTRY, TEST] {
         let _ = docker(&["rm", "-f", name], 60);
     }
     crate::nvidia::stop(docker);
@@ -395,74 +395,74 @@ fn stop() -> Result<(), String> {
 ///
 /// Why: an action can take minutes. GET shows how it goes. The call refuses an action while Docker is not ok or
 /// while another action runs.
-pub fn control(d: &Map<String, Value>) -> Result<Value, String> {
-    let what = d.get("do").and_then(Value::as_str).unwrap_or("").to_string();
-    let f: fn() -> Result<(), String> = match what.as_str() {
+pub fn control(request: &Map<String, Value>) -> Result<Value, String> {
+    let what = request.get("do").and_then(Value::as_str).unwrap_or("").to_string();
+    let action: fn() -> Result<(), String> = match what.as_str() {
         "install" => install,
         "launch" => launch,
         "stop" => stop,
         _ => return Err("do: install | launch | stop".into()),
     };
-    run(what.clone(), f)?;
+    run(what.clone(), action)?;
     if what == "launch" {
         set_stopped_by_user(false);
     }
-    Ok(json!({ "ok": true, "doing": d.get("do") }))
+    Ok(json!({ "ok": true, "doing": request.get("do") }))
 }
 
-/// Starts action `f` in the background, unless Docker is not ok or another action runs.
+/// Starts `action` in the background, unless Docker is not ok or another action runs.
 ///
 /// Why: control() (the keys) and supervise() (the lab profile) start the actions in the same way.
-fn run(what: String, f: fn() -> Result<(), String>) -> Result<(), String> {
+fn run(what: String, action: fn() -> Result<(), String>) -> Result<(), String> {
     {
-        let s = st();
-        if s.docker != "ok" {
-            return Err(format!("docker: {}", if s.docker.is_empty() { "not checked yet" } else { &s.docker }));
+        let state = toolkit_state();
+        if state.docker != "ok" {
+            return Err(format!("docker: {}", if state.docker.is_empty() { "not checked yet" } else { &state.docker }));
         }
-        if let Some(b) = &s.busy {
-            return Err(format!("busy: {b}"));
+        if let Some(busy) = &state.busy {
+            return Err(format!("busy: {busy}"));
         }
     }
     set_busy(Some(&what), None);
     std::thread::Builder::new()
         .name("is04-toolkit-do".into())
         .spawn(move || {
-            let r = f();
-            if let Err(e) = &r {
-                wbs_log::warn("IS-04", &format!("NMOS toolkit {what}: {e}"));
+            let result = action();
+            if let Err(error) = &result {
+                wbs_log::warn("IS-04", &format!("NMOS toolkit {what}: {error}"));
             }
-            set_busy(None, r.err());
+            set_busy(None, result.err());
             check();
         })
-        .map_err(|e| e.to_string())?;
+        .map_err(|error| error.to_string())?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{should_launch, St, RETRY};
+    use super::{should_launch, ToolkitState, RETRY};
     use std::time::Duration;
 
     #[test]
     fn supervision_rule() {
-        let ok = St { docker: "ok".into(), running: [true, false], ..Default::default() };
+        let ok = ToolkitState { docker: "ok".into(), running: [true, false], ..Default::default() };
         assert!(should_launch(true, &ok, false, None), "the first launch: no wait");
         assert!(!should_launch(false, &ok, false, None), "not the lab profile");
         assert!(!should_launch(true, &ok, true, None), "the user pressed STOP");
         assert!(!should_launch(true, &ok, false, Some(Duration::from_secs(20))), "at most one launch each minute");
         assert!(should_launch(true, &ok, false, Some(RETRY)));
-        assert!(!should_launch(true, &St { running: [true, true], ..ok.clone() }, false, None), "both run");
-        assert!(!should_launch(true, &St { docker: "denied".into(), ..ok.clone() }, false, None), "docker not ok");
-        assert!(!should_launch(true, &St { busy: Some("pulling".into()), ..ok }, false, None), "an action runs");
+        assert!(!should_launch(true, &ToolkitState { running: [true, true], ..ok.clone() }, false, None), "both run");
+        assert!(!should_launch(true, &ToolkitState { docker: "denied".into(), ..ok.clone() }, false, None), "docker not ok");
+        assert!(!should_launch(true, &ToolkitState { busy: Some("pulling".into()), ..ok }, false, None), "an action runs");
     }
 
     #[test]
     fn devices_registry_and_testing() {
-        let s = super::St { running: [true, false], images: [true, true], ..Default::default() };
-        let d = super::devices_of(&s);
-        assert_eq!(d.iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), ["registry", "testing"]);
-        assert!(d[0].on && !d[1].on);
-        assert_eq!((d[0].extra["port"].as_u64(), d[1].extra["port"].as_u64()), (Some(8010), Some(5000)));
-        assert_eq!(d[0].endpoints, ["/api/nmos-toolkit#registry"]);
+        let state = super::ToolkitState { running: [true, false], images: [true, true], ..Default::default() };
+        let devices = super::devices_of(&state);
+        assert_eq!(devices.iter().map(|device| device.id.as_str()).collect::<Vec<_>>(), ["registry", "testing"]);
+        assert!(devices[0].on && !devices[1].on);
+        assert_eq!((devices[0].extra["port"].as_u64(), devices[1].extra["port"].as_u64()), (Some(8010), Some(5000)));
+        assert_eq!(devices[0].endpoints, ["/api/nmos-toolkit#registry"]);
     }
 }
