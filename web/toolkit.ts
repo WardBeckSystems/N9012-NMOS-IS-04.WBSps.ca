@@ -84,7 +84,7 @@ function paint(): void {
   for (const host of hosts.keys()) {
     const key = host.querySelector<HTMLButtonElement>('[data-kit="go"]')!;
     key.textContent = keyFace.word;
-    key.className = `dv-key nmos-kit-key ${keyFace.className}`;
+    key.className = `wbs-key dv-key nmos-kit-key ${keyFace.className}`;
     key.title = keyFace.title;
     key.disabled = !keyFace.act;
     key.dataset.act = keyFace.act;
@@ -153,10 +153,10 @@ function showFix(fix: any): void {
  */
 export function mountToolkit(host: HTMLElement): void {
   host.classList.add('nmos-kit');
-  host.innerHTML = `<button type="button" class="dv-key nmos-kit-key" data-kit="go" disabled>TOOLKIT</button>
+  host.innerHTML = `<button type="button" class="wbs-key dv-key nmos-kit-key" data-kit="go" disabled>TOOLKIT</button>
     <div class="nmos-kit-links">
-      <button type="button" class="dv-key" data-kit-open="registry" hidden>REGISTRY</button>
-      <button type="button" class="dv-key" data-kit-open="testing" hidden>TESTING</button>
+      <button type="button" class="wbs-key dv-key" data-kit-open="registry" hidden>REGISTRY</button>
+      <button type="button" class="wbs-key dv-key" data-kit-open="testing" hidden>TESTING</button>
     </div>
     <div class="nmos-kit-state" data-kit-state></div>`;
   host.addEventListener('click', (clickEvent) => {

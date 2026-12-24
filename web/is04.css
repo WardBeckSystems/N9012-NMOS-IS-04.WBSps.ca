@@ -6,7 +6,6 @@
 .nmos-mode { font: 700 0.55rem ui-monospace, monospace; letter-spacing: 0.04em; opacity: 0.85; overflow-wrap: anywhere; }
 .nmos-tools .dv-add { margin-top: auto; }
 .nmos-tools .dv-add textarea { min-height: 70px; }
-.nmos-tools .dv-btn, .nmos-pager .dv-btn { color: var(--wbs-ink, #e6eaee); border-color: currentColor; }
 
 /* the toolkit: one key (INSTALL / LAUNCH / TOOLKIT lit / DOCKER amber), its two pages under it while it runs */
 .nmos-kit { display: flex; flex-direction: column; gap: 4px; }
@@ -14,8 +13,8 @@
 .nmos-kit-links { display: flex; gap: 4px; }
 .nmos-kit-links .dv-key { flex: 1 1 0; min-width: 0; font-size: 0.5rem; }
 .nmos-kit-links .dv-key[hidden] { display: none; }
-.nmos-kit-key.nmos-kit-warn { color: #1c1200; background: #f59e0b; border-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.7); }
-.nmos-kit-key.nmos-kit-busy { color: #1c1200; background: #fbbf24; border-color: #fbbf24; animation: nmos-kit-blink 1s steps(2, start) infinite; }
+.dv-key.nmos-kit-key.nmos-kit-warn { color: #1c1200; background: #f59e0b; border-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.7); }
+.dv-key.nmos-kit-key.nmos-kit-busy { color: #1c1200; background: #fbbf24; border-color: #fbbf24; animation: nmos-kit-blink 1s steps(2, start) infinite; }
 @keyframes nmos-kit-blink { to { opacity: 0.55; } }
 .nmos-kit-state { font: 700 0.5rem/1.3 ui-monospace, monospace; overflow-wrap: anywhere; }
 .nmos-kit-state:empty { display: none; }
@@ -30,7 +29,7 @@
   background: var(--wbs-strip, #f4f1e6); color: var(--wbs-strip-ink, #111); border: 1px solid var(--wbs-strip-edge, #9a968a); }
 .nmos-group { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 2px 3px; font: 700 0.5rem ui-monospace, monospace; color: var(--wbs-ink, #e6eaee); }
 .nmos-group > span { flex: 1 1 auto; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nmos-group .dv-btn { padding: 1px 6px; font-size: 0.6rem; color: var(--wbs-ink, #e6eaee); border-color: currentColor; }
+.nmos-group .dv-btn { padding: 1px 6px; font-size: 0.6rem; }
 
 /* the opened resource */
 .dv-m498.nmos-detail { width: 360px; }

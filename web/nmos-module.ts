@@ -30,17 +30,17 @@ const KEY = '<span class="dv-sq" aria-hidden="true"></span>';
 export function nmosModule(tag: string, label: string, rows: string[], empty: string, pager?: { kind: string; page: number; pages: number; total: number },
   groups?: { kind: string; list: [string, number][]; group: string | null; subs?: [string, number][]; sub?: string | null }): string {
   const step = (attribute: string, kind: string, list: [string, number][], on: string | null | undefined, all: string) =>
-    `<div class="nmos-group"><button type="button" class="dv-btn" ${attribute}="${kind}" data-step="-1" aria-label="Before">‹</button>
+    `<div class="nmos-group"><button type="button" class="wbs-key dv-btn" ${attribute}="${kind}" data-step="-1" aria-label="Before">‹</button>
         <span title="${escapeHtml(list.map(([name, count]) => `${name} ${count}`).join('\n'))}">${on ? `${escapeHtml(on)} · ${list.find(([name]) => name === on)?.[1] ?? 0}` : all}</span>
-        <button type="button" class="dv-btn" ${attribute}="${kind}" data-step="1" aria-label="After">›</button></div>`;
+        <button type="button" class="wbs-key dv-btn" ${attribute}="${kind}" data-step="1" aria-label="After">›</button></div>`;
   const groupSteppers = groups && (groups.list.length > 1 || groups.group)
     ? step('data-nmos-group', groups.kind, groups.list, groups.group, `ALL · ${groups.list.length} GROUPS`)
       + (groups.group && (groups.subs?.length ?? 0) > 1 ? step('data-nmos-sub', groups.kind, groups.subs!, groups.sub, `ALL ${escapeHtml(groups.group)} · ${groups.subs!.length}`) : '')
     : '';
   const pageKeys = pager && pager.pages > 1
-    ? `<div class="nmos-pager"><button type="button" class="dv-btn" data-nmos-page="${pager.kind}" data-step="-1" ${pager.page ? '' : 'disabled'} aria-label="Back">BACK</button>
+    ? `<div class="nmos-pager"><button type="button" class="wbs-key dv-btn" data-nmos-page="${pager.kind}" data-step="-1" ${pager.page ? '' : 'disabled'} aria-label="Back">BACK</button>
         <span>${pager.page * 8 + 1}–${Math.min(pager.total, pager.page * 8 + 8)} / ${pager.total}</span>
-        <button type="button" class="dv-btn" data-nmos-page="${pager.kind}" data-step="1" ${pager.page + 1 < pager.pages ? '' : 'disabled'} aria-label="Next">NEXT</button></div>`
+        <button type="button" class="wbs-key dv-btn" data-nmos-page="${pager.kind}" data-step="1" ${pager.page + 1 < pager.pages ? '' : 'disabled'} aria-label="Next">NEXT</button></div>`
     : '';
   return `<div class="dv-m498 nmos-mod">
     <div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>${tag}</span></div><div class="wbs-mod-does">${label}</div>${groupSteppers}

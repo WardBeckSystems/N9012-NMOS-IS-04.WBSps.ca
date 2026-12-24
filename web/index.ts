@@ -84,7 +84,7 @@ export class Is04View {
         <input class="nmos-find" type="search" spellcheck="false" placeholder="FIND" data-is04-find aria-label="Find in every list">
         <div class="dv-add">
           <textarea rows="3" spellcheck="false" data-is04-url placeholder="http://node:port or http://registry:port/x-nmos/query" aria-label="NMOS node or registry to add"></textarea>
-          <div class="dv-add-row"><button type="button" class="dv-btn" data-is04-act="add">Add</button></div>
+          <div class="dv-add-row"><button type="button" class="wbs-key dv-btn" data-is04-act="add">Add</button></div>
         </div>
         <i class="dv-screw dv-screw-bottom"></i>
       </section>
