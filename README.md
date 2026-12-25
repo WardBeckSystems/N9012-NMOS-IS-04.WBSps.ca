@@ -188,11 +188,11 @@ Crate [`wbs-is04`](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/
 | `fn plug()` (`plugin`) | Registers the IS-04 plugin with the host. |
 | `const KINDS: [&str; 6] = ["nodes", "devices", "sources", "flows", "senders" …` (`store`) | The six IS-04 resource kinds, in their order on the bucket. |
 | `fn start()` (`store`) | Loads the APIs added by hand, and starts the two Bonjour finders and the reader. |
-| `fn control(d: &Map<String, Value>) -> Result<Value, String>` (`store`) | POST /api/is04 {add \| remove: "http://host:port"}: adds a Node API by hand ({add, query: true}: a Query API). |
+| `fn control(request: &Map<String, Value>) -> Result<Value, String>` (`store`) | POST /api/is04 {add \| remove: "http://host:port"}: adds a Node API by hand ({add, query: true}: a Query API). |
 | `fn start()` (`toolkit`) | Starts the watcher thread. |
 | `fn status() -> Value` (`toolkit`) | GET /api/nmos-toolkit: the state, the fix and the links. |
 | `fn devices() -> Vec<wbs_plugin::Device>` (`toolkit`) | Gives the toolkit's two containers as devices (GET /api/plugins): the nmos-cpp registry (:8010, announced by the Tap while it runs) and the AMWA testing tool (:5000). |
-| `fn control(d: &Map<String, Value>) -> Result<Value, String>` (`toolkit`) | POST /api/nmos-toolkit {do: "install" \| "launch" \| "stop"}: starts the action in the background. |
+| `fn control(request: &Map<String, Value>) -> Result<Value, String>` (`toolkit`) | POST /api/nmos-toolkit {do: "install" \| "launch" \| "stop"}: starts the action in the background. |
 | `fn start()` | Starts the finders and the toolkit's watcher. |
 
 Crate [`wbs-is04`](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/tree/main/rust/src)
@@ -214,11 +214,12 @@ Crate [`wbs-is04`](https://github.com/WardBeckSystems/N9012-NMOS-IS-04.WBSps.ca/
 | Export | File | What it is |
 |---|---|---|
 | `class Is04View` | [web/index.ts](web/index.ts) | The IS-04 view: the IS-04 module, the APIS module, one module for each kind, and the RESOURCE module. |
-| `const esc` | [web/nmos-module.ts](web/nmos-module.ts) | Escapes text for HTML. |
+| `const escapeHtml` | [web/nmos-module.ts](web/nmos-module.ts) | Escapes text for HTML. |
+| `const esc` | [web/nmos-module.ts](web/nmos-module.ts) | The same function under its former name. |
 | `nmosModule(tag, label, rows, empty, pager?, groups?)` | [web/nmos-module.ts](web/nmos-module.ts) | Gives the HTML of one M498 module of rows (8 rows on a page). |
 | `const nmosRow` | [web/nmos-module.ts](web/nmos-module.ts) | Gives the HTML of one row: the name above its second line. |
 | `const nmosFields` | [web/nmos-module.ts](web/nmos-module.ts) | Gives the HTML of a resource's fields on the strip card. |
-| `setFoot(el, s)` | [web/nmos-module.ts](web/nmos-module.ts) | Writes a foot title again as one whole text. |
+| `setFoot(foot, title)` | [web/nmos-module.ts](web/nmos-module.ts) | Writes a foot title again as one whole text. |
 | `mountToolkit(host)` | [web/toolkit.ts](web/toolkit.ts) | Puts the toolkit's keys into `host` (inside a module) and polls while that module shows. |
 
 `data-*` handles (the code looks for them): `data-act`, `data-does`, `data-fix-copy`, `data-fix-dismiss`, `data-is04-act`, `data-is04-find`, `data-is04-list`, `data-is04-mode`, `data-is04-open`, `data-is04-props`, `data-is04-rm`, `data-is04-title`, `data-is04-url`, `data-kit`, `data-kit-open`, `data-kit-state`, `data-nmos-group`, `data-nmos-kit`, `data-nmos-page`, `data-nmos-sub`, `data-step`.
@@ -242,8 +243,8 @@ The example [rust/src/lib.rs](rust/src/lib.rs):
 use wbs_is04::store::{family, group_of, status};
 
 // The same query as GET /api/is04?kind=senders&rows=8: one page of the senders found.
-let d = status("kind=senders&rows=8");
-let senders = &d["kinds"]["senders"];
+let reply = status("kind=senders&rows=8");
+let senders = &reply["kinds"]["senders"];
 println!("{} senders on {} pages", senders["total"], senders["pages"]);
 assert_eq!(senders["total"], 0); // nothing is found before start()
 
@@ -353,7 +354,32 @@ node tools/module-test.mjs NMOS-IS-04.WBSps.ca
                               nvidia: {image, installed, running, url, error, fix}}
     POST /api/nmos-toolkit   {"do": "install" | "launch" | "stop"}   (in the background; GET shows how it goes)
 
-The Tap keeps the APIs added by hand in `is04.json` beside its log (or in `WBS_IS04_FILE`).
+- `rows` is 1 to 200 (default 8). `<kind>=<page>` starts at 0.
+- Each entry of `apis` is `{kind, base, name, manual, ver, count, error}`.
+- `add` must start with `http://`. With `"query": true` it is a Query API. `remove` removes only an API added by hand.
+- GET `/api/nmos-toolkit` also gives `supervised`, `stopped_by_user` and `restarts` (lab supervision).
+- The toolkit refuses an action while Docker is not ready, or while another action runs.
+
+The Tap keeps the APIs added by hand in `is04.json` beside its log (or in `WBS_IS04_FILE`). The ports of this Tap's
+own nodes come from `WBS_NMOS_PORT`, `WBS_IS07_PORT` and `WBS_IS12_PORT`. With the Local only profile, the Tap does
+not browse Bonjour.
+
+## Install
+
+The engine is part of the Audio Tap, and the face is part of the XTM (Ward-Beck XTM console).
+
+1. Install the Audio Tap. See [Quick Start](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap#-quick-start).
+2. Open https://xtm.wbsps.ca on the same computer.
+3. For the NMOS toolkit only: install Docker and start it. Then press TOOLKIT (INSTALL, then LAUNCH).
+
+To install a changed engine, build the Tap with this repository in `modules/NMOS-IS-04.WBSps.ca`. Then run
+`linux/install.sh` in the Tap's folder.
+
+## MIDI 2.0
+
+The draft profile is in [midi/README.md](midi/README.md) and [midi/profile.json](midi/profile.json). The `is04` plugin
+publishes no parameters. The tool `tools/midi2_profiles.py` of the WBSps.ca workspace writes these files. Do not edit
+them by hand.
 
 ## Files
 
@@ -378,7 +404,8 @@ shell (`src/modules/nmos.ts`), not from this repo.
 
 ## Mounted
 
-- Tap: `modules/NMOS-IS-04.WBSps.ca` (a crate in the workspace, `wbs_is04::plug()` in `host/src/main.rs`).
+- Tap: `modules/NMOS-IS-04.WBSps.ca` (a crate in the workspace). `host/Cargo.toml` names it, and `host/build.rs` calls
+  `wbs_is04::plug()`.
 - XTM: `NMOS-IS-04.WBSps.ca/` (`Is04View` in `src/views/discovery-view.ts`, `web/is04.css` in `css/xtm.css`).
 
 ## Licence
