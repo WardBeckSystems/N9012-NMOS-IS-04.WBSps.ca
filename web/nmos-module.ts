@@ -9,11 +9,7 @@
  * Used by: index.ts (re-exports each item), and the other NMOS faces through the XTM (Ward-Beck XTM console) shell (src/modules/nmos.ts).
  */
 
-/** Escapes text for HTML. Why: labels, ids and fields come from the network and go into innerHTML. */
-export const escapeHtml = (value: unknown) =>
-  String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
-/** The same function under its former name. Why: the XTM shell (src/modules/nmos.ts) re-exports it by that name. */
-export const esc = escapeHtml;
+import { escapeMarkup } from '../../src/core/escape-markup';
 /** The square key at the right end of a row. Why: each row on an M498 has the same key. */
 const KEY = '<span class="dv-sq" aria-hidden="true"></span>';
 
@@ -31,11 +27,11 @@ export function nmosModule(tag: string, label: string, rows: string[], empty: st
   groups?: { kind: string; list: [string, number][]; group: string | null; subs?: [string, number][]; sub?: string | null }): string {
   const step = (attribute: string, kind: string, list: [string, number][], on: string | null | undefined, all: string) =>
     `<div class="nmos-group"><button type="button" class="wbs-key dv-btn" ${attribute}="${kind}" data-step="-1" aria-label="Before">‹</button>
-        <span title="${escapeHtml(list.map(([name, count]) => `${name} ${count}`).join('\n'))}">${on ? `${escapeHtml(on)} · ${list.find(([name]) => name === on)?.[1] ?? 0}` : all}</span>
+        <span title="${escapeMarkup(list.map(([name, count]) => `${name} ${count}`).join('\n'))}">${on ? `${escapeMarkup(on)} · ${list.find(([name]) => name === on)?.[1] ?? 0}` : all}</span>
         <button type="button" class="wbs-key dv-btn" ${attribute}="${kind}" data-step="1" aria-label="After">›</button></div>`;
   const groupSteppers = groups && (groups.list.length > 1 || groups.group)
     ? step('data-nmos-group', groups.kind, groups.list, groups.group, `ALL · ${groups.list.length} GROUPS`)
-      + (groups.group && (groups.subs?.length ?? 0) > 1 ? step('data-nmos-sub', groups.kind, groups.subs!, groups.sub, `ALL ${escapeHtml(groups.group)} · ${groups.subs!.length}`) : '')
+      + (groups.group && (groups.subs?.length ?? 0) > 1 ? step('data-nmos-sub', groups.kind, groups.subs!, groups.sub, `ALL ${escapeMarkup(groups.group)} · ${groups.subs!.length}`) : '')
     : '';
   const pageKeys = pager && pager.pages > 1
     ? `<div class="nmos-pager"><button type="button" class="wbs-key dv-btn" data-nmos-page="${pager.kind}" data-step="-1" ${pager.page ? '' : 'disabled'} aria-label="Back">BACK</button>
@@ -56,8 +52,8 @@ export function nmosModule(tag: string, label: string, rows: string[], empty: st
  * Why: all NMOS lists use the same row, so that a live item glows the same in each list ("if it glows it goes").
  */
 export const nmosRow = (attributes: string, name: string, sub: string, live: boolean, open: boolean, title = '') =>
-  `<div class="dv-row${open ? ' dv-open' : ''}${live ? ' dv-live' : ''}" ${attributes} title="${escapeHtml(title)}"><span class="dv-strip">
-    <span class="dv-name">${escapeHtml(name)}</span><span class="dv-sub">${escapeHtml(sub)}</span></span>${KEY}</div>`;
+  `<div class="dv-row${open ? ' dv-open' : ''}${live ? ' dv-live' : ''}" ${attributes} title="${escapeMarkup(title)}"><span class="dv-strip">
+    <span class="dv-name">${escapeMarkup(name)}</span><span class="dv-sub">${escapeMarkup(sub)}</span></span>${KEY}</div>`;
 
 /**
  * Gives the HTML of a resource's fields on the strip card. A string shows as it is. Objects and lists show as JSON (JavaScript Object Notation).
@@ -66,7 +62,7 @@ export const nmosRow = (attributes: string, name: string, sub: string, live: boo
  */
 export const nmosFields = (resource: Record<string, unknown>) => Object.entries(resource).map(([field, value]) => {
   const shown = typeof value === 'string' ? value : JSON.stringify(value);
-  return `<div class="nmos-prop"><span class="nmos-pname">${escapeHtml(field)}</span><span class="nmos-val">${escapeHtml(shown === '' ? '—' : shown)}</span></div>`;
+  return `<div class="nmos-prop"><span class="nmos-pname">${escapeMarkup(field)}</span><span class="nmos-val">${escapeMarkup(shown === '' ? '—' : shown)}</span></div>`;
 }).join('');
 
 /**

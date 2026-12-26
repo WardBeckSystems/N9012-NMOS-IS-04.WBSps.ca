@@ -25,12 +25,13 @@
 import { ShownTimer } from '../../src/modules/visible-loop';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { mountToolkit } from './toolkit';
-import { escapeHtml, nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
+import { nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
+import { escapeMarkup } from '../../src/core/escape-markup';
 import { tapBase } from '../../src/core/tap-base';
 import { tell } from '../../src/app/ask';
 
 export { mountToolkit } from './toolkit';
-export { escapeHtml, nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
+export { nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
 
 /** The Tap's address. Why: the face reads and writes /api/is04 on the local Tap. */
 const DAEMON = tapBase();
@@ -208,8 +209,8 @@ export class Is04View {
     const apis = (reply.apis ?? []).map((api: any) => {
       const removeHost = api.manual ? ` data-is04-rm-host="1"` : '';
       const sub = api.error ? 'no answer' : api.ver ? `${api.kind === 'query' ? 'registry' : 'node'} ${api.ver} · ${api.count}` : 'reading…';
-      const row = nmosRow(`data-is04-api="${escapeHtml(api.base)}"${removeHost}`, api.name, sub, !api.error && !!api.ver, false, `${api.base}${api.error ? `\n${api.error}` : ''}`);
-      return api.manual ? row.replace('</span></span>', `</span><button type="button" class="dv-x" data-is04-rm="${escapeHtml(api.base)}" aria-label="Forget ${escapeHtml(api.name)}">×</button></span>`) : row;
+      const row = nmosRow(`data-is04-api="${escapeMarkup(api.base)}"${removeHost}`, api.name, sub, !api.error && !!api.ver, false, `${api.base}${api.error ? `\n${api.error}` : ''}`);
+      return api.manual ? row.replace('</span></span>', `</span><button type="button" class="dv-x" data-is04-rm="${escapeMarkup(api.base)}" aria-label="Forget ${escapeMarkup(api.name)}">×</button></span>`) : row;
     });
     this.host.querySelector('[data-is04-list="apis"]')!.innerHTML = nmosModule(MODEL, 'IS-04 APIS', apis, 'Listening…');
 
@@ -222,7 +223,7 @@ export class Is04View {
       this.sub[kind] = list.sub ?? '';
       const rows = (list.rows ?? []).map((resource: any) => {
         const live = kind === 'nodes' ? this.node === resource.id : (kind === 'senders' || kind === 'receivers') ? resource.active === true : resource.mine;
-        return nmosRow(`data-is04-open="${kind}/${escapeHtml(resource.id)}"`, resource.label, resource.sub, live, this.open === `${kind}/${resource.id}`, `${resource.id}\n${(resource.from ?? []).join(', ')}`);
+        return nmosRow(`data-is04-open="${kind}/${escapeMarkup(resource.id)}"`, resource.label, resource.sub, live, this.open === `${kind}/${resource.id}`, `${resource.id}\n${(resource.from ?? []).join(', ')}`);
       });
       const label = `IS-04 ${kind.toUpperCase()}` + (this.node && kind !== 'nodes' ? ' ·' : '');
       this.host.querySelector(`[data-is04-list="${kind}"]`)!.innerHTML = nmosModule(MODEL, label, rows, reply.reading ? 'Reading…' : this.find ? `Nothing finds “${this.find}”` : 'None found', { kind, page: list.page, pages: list.pages, total: list.total },
@@ -238,7 +239,7 @@ export class Is04View {
       return;
     }
     setFoot(title, `IS-04 ${opened.kind.replace(/s$/, '').toUpperCase()}`);
-    fields.innerHTML = `<div class="nmos-head">${escapeHtml(opened.label)}</div>${nmosFields({ ...opened.json, 'read from': (opened.from ?? []).join(', ') })}`;
+    fields.innerHTML = `<div class="nmos-head">${escapeMarkup(opened.label)}</div>${nmosFields({ ...opened.json, 'read from': (opened.from ?? []).join(', ') })}`;
   }
 
   /**

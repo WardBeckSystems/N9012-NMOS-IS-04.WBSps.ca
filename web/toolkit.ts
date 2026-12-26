@@ -22,15 +22,13 @@
 import { ShownTimer } from '../../src/modules/visible-loop';
 import { tapBase } from '../../src/core/tap-base';
 import { ask, tell } from '../../src/app/ask';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
 /** The Tap's address. Why: the toolkit's state and actions are on the local Tap. */
 const DAEMON = tapBase();
 /** The API (Application Programming Interface) path of the toolkit. Why: GET gives its state; POST {do} starts an action. */
 const PATH = '/api/nmos-toolkit';
 
-/** Escapes text for HTML (HyperText Markup Language). Why: the prompt shows the Tap's text in innerHTML. */
-const escapeHtml = (value: unknown) =>
-  String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 
 /** The Tap's last reply. Why: all keys on the page share it; one poll each 3 seconds runs while one of them shows. */
 let last: any = null;
@@ -121,12 +119,12 @@ function showFix(fix: any): void {
   backdrop.innerHTML = `
     <div class="pg-fix" role="dialog" aria-modal="true" aria-labelledby="nmosFixTitle">
       <div class="pg-fix-kicker">NMOS toolkit · Docker</div>
-      <h3 id="nmosFixTitle">${escapeHtml(fix.title)}</h3>
-      <p class="pg-fix-why">${escapeHtml(fix.why)}</p>
+      <h3 id="nmosFixTitle">${escapeMarkup(fix.title)}</h3>
+      <p class="pg-fix-why">${escapeMarkup(fix.why)}</p>
       ${(fix.options ?? []).map((option: any, optionIndex: number) => `
         <div class="pg-fix-opt">
-          <div class="pg-fix-opt-head"><b>${escapeHtml(option.label)}</b>${option.note ? `<span>${escapeHtml(option.note)}</span>` : ''}</div>
-          <div class="pg-fix-cmd"><code>${escapeHtml(option.command)}</code><button type="button" data-fix-copy="${optionIndex}">Copy</button></div>
+          <div class="pg-fix-opt-head"><b>${escapeMarkup(option.label)}</b>${option.note ? `<span>${escapeMarkup(option.note)}</span>` : ''}</div>
+          <div class="pg-fix-cmd"><code>${escapeMarkup(option.command)}</code><button type="button" data-fix-copy="${optionIndex}">Copy</button></div>
         </div>`).join('')}
       <p class="pg-fix-how">Paste it into a terminal and press Enter (it asks for your password). This closes by itself once the TAP can use Docker.</p>
       <div class="pg-fix-actions"><button type="button" data-fix-dismiss>Not now</button></div>
