@@ -13,7 +13,7 @@
 This module lists each AMWA **NMOS IS-04** (Discovery & Registration) resource that the Ward-Beck Audio Tap finds. It
 also installs and runs the **NMOS toolkit** in Docker.
 
-- The XTM shows it as a tab of the **Discovery** bay (MOIP → DISCOVERY → IS-04).
+- The XTM shows it as a tab of the **Discovery** bay (NMOS → NMOS IS-04).
 - The Ward-Beck Audio Tap runs it (`/api/is04`, `/api/nmos-toolkit`, crate `wbs-is04`).
 - The user asked for it (user, 2026-12-09: "there should also be an NMOS-04 and 05 rack... each needs a listing of
   all things found discovered", and "i would like to be able to install and launch docker to install the NMOS
@@ -86,7 +86,7 @@ Open the XTM at [#discovery-2](https://xtm.wbsps.ca/#discovery-2). The [Ward-Bec
 3. WATCH every field of that sender here.
 <!-- /made:use -->
 
-Open **MOIP → DISCOVERY → IS-04**, with the Tap running. Pick a node: the other lists show only what is in it. Pick any
+Open **NMOS → NMOS IS-04**, with the Tap running. Pick a node: the other lists show only what is in it. Pick any
 line: IS-04 RESOURCE shows its fields. The steps of each module are in [module.json](module.json).
 
 ## Controls
