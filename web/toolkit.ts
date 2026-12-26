@@ -21,6 +21,7 @@
 
 import { ShownTimer } from '../../src/modules/visible-loop';
 import { tapBase } from '../../src/core/tap-base';
+import { ask, tell } from '../../src/app/ask';
 
 /** The Tap's address. Why: the toolkit's state and actions are on the local Tap. */
 const DAEMON = tapBase();
@@ -56,7 +57,7 @@ function poll(): void {
 function post(what: string): void {
   fetch(`${DAEMON}${PATH}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what }) })
     .then((response) => response.json())
-    .then((reply) => { if (reply?.error) alert(`NMOS toolkit: ${reply.error}`); poll(); })
+    .then((reply) => { if (reply?.error) void tell(`NMOS toolkit: ${reply.error}`); poll(); })
     .catch(() => poll());
 }
 
@@ -168,7 +169,7 @@ export function mountToolkit(host: HTMLElement): void {
     const act = key.dataset.act;
 
     if (act === 'fix' && last?.fix) { showFix(last.fix); return; }
-    if (act === 'stop' && !confirm('Stop the NMOS toolkit (registry, controller and testing)?')) return;
+    if (act === 'stop') { void ask('Stop the NMOS toolkit (registry, controller and testing)?', 'STOP').then((yes) => { if (yes) post(act); }); return; }
     if (act) { post(act); }
   });
   prune();

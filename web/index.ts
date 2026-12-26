@@ -27,6 +27,7 @@ import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { mountToolkit } from './toolkit';
 import { escapeHtml, nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
 import { tapBase } from '../../src/core/tap-base';
+import { tell } from '../../src/app/ask';
 
 export { mountToolkit } from './toolkit';
 export { escapeHtml, nmosModule, nmosRow, nmosFields, setFoot } from './nmos-module';
@@ -132,7 +133,7 @@ export class Is04View {
   /** Sends POST /api/is04 (add or remove an API), then polls. Why: the user adds and removes nodes and registries by hand. */
   private post(body: unknown): void {
     fetch(`${DAEMON}/api/is04`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      .then((response) => response.json()).then((reply) => { if (reply?.error) alert(reply.error); this.poll(); }).catch(() => this.poll());
+      .then((response) => response.json()).then((reply) => { if (reply?.error) void tell(reply.error); this.poll(); }).catch(() => this.poll());
   }
 
   /**
