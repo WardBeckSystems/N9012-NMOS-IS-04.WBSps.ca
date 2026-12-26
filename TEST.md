@@ -39,3 +39,11 @@ These checks need no Docker and no NMOS node on the network.
    and TESTING open the controller (:8010/admin/) and the testing tool (:5000).
 
 Last test by hand: not recorded in this repo.
+
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
