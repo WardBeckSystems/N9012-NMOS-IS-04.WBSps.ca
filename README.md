@@ -408,6 +408,14 @@ shell (`src/modules/nmos.ts`), not from this repo.
   `wbs_is04::plug()`.
 - XTM: `NMOS-IS-04.WBSps.ca/` (`Is04View` in `src/views/discovery-view.ts`, `web/is04.css` in `css/xtm.css`).
 
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
+
 ## Licence
 
 Licensed under the Apache License 2.0 (see LICENSE and NOTICE). © 2016 Tony Kuzub, contributor and maintainer
