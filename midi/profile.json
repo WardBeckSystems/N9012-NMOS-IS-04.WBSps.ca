@@ -34,9 +34,141 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
-      "parameters": []
+      "parameters": [],
+      "blocks": [
+        {
+          "name": "N9012/bonjour",
+          "label": "BONJOUR BROWSE",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "N9012/manual",
+          "label": "ADDED APIS",
+          "role": "store",
+          "parameters": []
+        },
+        {
+          "name": "N9012/own",
+          "label": "OWN NODES",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "N9012/ask",
+          "label": "ASK GATE",
+          "role": "switch",
+          "parameters": []
+        },
+        {
+          "name": "N9012/reader",
+          "label": "API READER",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "N9012/store",
+          "label": "RESOURCE STORE",
+          "role": "store",
+          "parameters": []
+        },
+        {
+          "name": "N9012/list",
+          "label": "LIST BUILDER",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "N9012/reply",
+          "label": "GET /api/is04",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "N9012/toolkit",
+          "label": "DOCKER TOOLKIT",
+          "role": "control",
+          "parameters": []
+        },
+        {
+          "name": "N9012/announce",
+          "label": "REGISTRY ANNOUNCE",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "N9012/nvidia",
+          "label": "NVIDIA CONTROLLER",
+          "role": "control",
+          "parameters": []
+        },
+        {
+          "name": "N9012/state",
+          "label": "GET /api/nmos-toolkit",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "N9012/bonjour",
+          "destination": "N9012/reader",
+          "control": false
+        },
+        {
+          "source": "N9012/manual",
+          "destination": "N9012/reader",
+          "control": false
+        },
+        {
+          "source": "N9012/own",
+          "destination": "N9012/reader",
+          "control": false
+        },
+        {
+          "source": "N9012/reader",
+          "destination": "N9012/store",
+          "control": false
+        },
+        {
+          "source": "N9012/store",
+          "destination": "N9012/list",
+          "control": false
+        },
+        {
+          "source": "N9012/list",
+          "destination": "N9012/reply",
+          "control": false
+        },
+        {
+          "source": "N9012/toolkit",
+          "destination": "N9012/state",
+          "control": false
+        },
+        {
+          "source": "N9012/nvidia",
+          "destination": "N9012/state",
+          "control": false
+        },
+        {
+          "source": "N9012/ask",
+          "destination": "N9012/reader",
+          "control": true
+        },
+        {
+          "source": "N9012/toolkit",
+          "destination": "N9012/announce",
+          "control": true
+        },
+        {
+          "source": "N9012/toolkit",
+          "destination": "N9012/nvidia",
+          "control": true
+        }
+      ]
     }
   ]
 }
