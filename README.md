@@ -1,5 +1,41 @@
 # N9012 NMOS IS-04 · WBSps.ca
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### N9012 NMOS IS-04 Discovery, APIs, Nodes, Lists and Resource
+
+```mermaid
+flowchart LR
+    N9012__bonjour(["BONJOUR BROWSE"])
+    N9012__manual[("ADDED APIS")]
+    N9012__own(["OWN NODES"])
+    N9012__ask{{"ASK GATE"}}
+    N9012__reader["API READER"]
+    N9012__store[("RESOURCE STORE")]
+    N9012__list["LIST BUILDER"]
+    N9012__reply(["GET /api/is04"])
+    N9012__toolkit[["DOCKER TOOLKIT"]]
+    N9012__announce(["REGISTRY ANNOUNCE"])
+    N9012__nvidia[["NVIDIA CONTROLLER"]]
+    N9012__state(["GET /api/nmos-toolkit"])
+    N9012__bonjour --> N9012__reader
+    N9012__manual --> N9012__reader
+    N9012__own --> N9012__reader
+    N9012__reader --> N9012__store
+    N9012__store --> N9012__list
+    N9012__list --> N9012__reply
+    N9012__toolkit --> N9012__state
+    N9012__nvidia --> N9012__state
+    N9012__ask -.-> N9012__reader
+    N9012__toolkit -.-> N9012__announce
+    N9012__toolkit -.-> N9012__nvidia
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
@@ -407,6 +443,14 @@ shell (`src/modules/nmos.ts`), not from this repo.
 - Tap: `modules/NMOS-IS-04.WBSps.ca` (a crate in the workspace). `host/Cargo.toml` names it, and `host/build.rs` calls
   `wbs_is04::plug()`.
 - XTM: `NMOS-IS-04.WBSps.ca/` (`Is04View` in `src/views/discovery-view.ts`, `web/is04.css` in `css/xtm.css`).
+
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
 
 ## Licence
 
