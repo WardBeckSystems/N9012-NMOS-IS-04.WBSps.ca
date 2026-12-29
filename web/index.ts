@@ -226,7 +226,7 @@ export class Is04View {
         return nmosRow(`data-is04-open="${kind}/${escapeMarkup(resource.id)}"`, resource.label, resource.sub, live, this.open === `${kind}/${resource.id}`, `${resource.id}\n${(resource.from ?? []).join(', ')}`);
       });
       const label = `IS-04 ${kind.toUpperCase()}` + (this.node && kind !== 'nodes' ? ' ·' : '');
-      this.host.querySelector(`[data-is04-list="${kind}"]`)!.innerHTML = nmosModule(MODEL, label, rows, reply.reading ? 'Reading…' : this.find ? `Nothing finds “${this.find}”` : 'None found', { kind, page: list.page, pages: list.pages, total: list.total },
+      this.host.querySelector(`[data-is04-list="${kind}"]`)!.innerHTML = nmosModule(MODEL, label, rows, reply.reading ? 'Reading…' : this.find ? `Nothing finds “${escapeMarkup(this.find)}”` : 'None found', { kind, page: list.page, pages: list.pages, total: list.total },
         { kind, list: this.groups[kind], group: list.group ?? null, subs: this.subs[kind], sub: list.sub ?? null });
     }
 
