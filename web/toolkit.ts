@@ -4,7 +4,7 @@
  *
  * Why: the user asked for it (user, 2026-12-09: "i would like to be able to install and launch docker to install the
  * NMOS toolkit   I would like this to be a button an an IS-12 and IS-07 module"). The Tap does the work
- * (GET / POST /api/nmos-toolkit, NMOS-IS-04.WBSps.ca/rust/src/toolkit.rs). The toolkit is Sony's nmos-cpp registry
+ * (GET / POST /api/nmos-toolkit, SUB MODULE - NMOS-IS-04.WBSps.ca/rust/src/toolkit.rs). The toolkit is Sony's nmos-cpp registry
  * with the nmos-js controller, and the AMWA (Advanced Media Workflow Association) testing tool, in Docker. It is a separate file because three faces show
  * the same key.
  *
