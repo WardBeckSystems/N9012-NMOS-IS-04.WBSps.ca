@@ -55,6 +55,246 @@ also installs and runs the **NMOS toolkit** in Docker.
   all things found discovered", and "i would like to be able to install and launch docker to install the NMOS
   toolkit").
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+- N9012 NMOS IS-04 Discovery
+- N9012 NMOS IS-04 APIs
+- N9012 NMOS IS-04 Nodes
+- N9012 NMOS IS-04 Lists
+- N9012 NMOS IS-04 Resource
+
+### N9012 NMOS IS-04 Discovery
+
+#### What it is for
+
+This module starts the search for NMOS equipment on the network. NMOS IS-04 is the standard for discovery and registration. Use it to count what is there, to find a name and to add a device by its address.
+
+#### How it works
+
+The Audio Tap finds nodes and registries by Bonjour and reads each one every 20 s while this tab is on screen. The result fills the lists beside this module. The toolkit key can also run a registry and the test tool of AMWA (Advanced Media Workflow Association) in Docker on this computer. Other equipment can then register there.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **TOOLKIT** | Installs, starts and stops the NMOS toolkit. It says INSTALL, then LAUNCH, then TOOLKIT in green while the toolkit runs. It says DOCKER when Docker is not ready. Push it then to read what to do. |
+| 2 | **REGISTRY** | Shown only while the registry runs. Opens the page of the registry, on port 8010. |
+| 3 | **TESTING** | Shown only while the test tool runs. Opens the page of the AMWA test tool, on port 5000. |
+| 4 | **Count screen** | Shows the number of NODES and of REGISTRIES that answer. It shows LOOKING… at the start. |
+| 5 | **FIND** | Shows only the lines that have your words, in all lists. It looks in the name, the second line and the identifier. |
+| 6 | **Address box** | Takes the address of a node, such as http://host:port. For a registry, add /x-nmos/query to the address. |
+| 7 | **ADD** | Adds the address in the box. The Tap keeps it after a restart. |
+
+#### How to add a device that is not found
+
+1. Find the address and the port of its Node API in the manual of the device.
+2. Type http://, the address, a colon and the port in the address box.
+3. Push ADD.
+4. Look for the address in IS-04 APIS.
+
+**Result:** Its key lights in IS-04 APIS, and its resources come into the lists.
+
+#### How to run a registry on this computer
+
+1. Install Docker and start it.
+2. Push INSTALL and wait until the key says LAUNCH.
+3. Push LAUNCH and wait until the key says TOOLKIT.
+4. Push REGISTRY to see what is registered.
+
+**Result:** The nodes of the Tap register, and other NMOS equipment can use port 8010 of this computer.
+
+#### How to find one name in all lists
+
+1. Click FIND.
+2. Type a part of the name.
+3. Read the lists beside the module.
+4. Clear FIND to see all lines again.
+
+**Result:** Each list shows only the lines that have your words.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The count screen shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap on this computer. If you do not have it, push the NO TAP screen to download it. |
+| The toolkit key says DOCKER. | Docker is not installed, not started, or not permitted for the Tap. | Push the key. Copy the command that it shows, and run it in a terminal. |
+| ADD gives a message about http://. | The address does not start with http://. | Type the address again with http:// at the start. An https:// address does not work. |
+| The lists are shorter than you expect. | FIND still has words, or a node is picked. | Clear FIND, and push the picked node again in IS-04 NODES. |
+
+#### Good to know
+
+- TOOLKIT asks you before it stops the registry. Equipment that is registered there loses its registry.
+
+### N9012 NMOS IS-04 APIs
+
+#### What it is for
+
+This module shows each address that the Audio Tap reads for NMOS. Use it to see if a device or registry answers.
+
+#### How it works
+
+Each line is one address of a node or of a registry. Some come from Bonjour, some are the nodes of this Tap, and some are yours from the address box in IS-04 DISCOVERY. The Tap reads each one every 20 s and puts all results together in the lists.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **List** | Shows the name of each address. The second line shows node or registry, the version and the number of resources. The key of a line lights while the address answers. |
+| 2 | **×** | On a line that you added. Removes an address that you added by hand. |
+
+#### How to make sure that a device answers
+
+1. Find the address of the device in the list.
+2. Look at the key of the line.
+3. Read the second line.
+
+**Result:** A lit key and a version show that the Tap reads the device.
+
+#### How to remove an old address
+
+1. Find the line that has × on it.
+2. Push ×.
+
+**Result:** The line goes away, and its resources leave the lists after 1 min.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| A line shows “no answer”. | The device is off, or its address or port changed. | Hold the pointer on the line and read the cause. Correct the network, or remove the line and add the new address. |
+| The list shows “Listening…”. | Nothing announces NMOS on this network. | Add an address in IS-04 DISCOVERY, or make sure that Bonjour can pass through the network switch. |
+| A line has no ×. | The Tap found that address itself. | No action is necessary. The line goes away when the device leaves the network. |
+
+### N9012 NMOS IS-04 Nodes
+
+#### What it is for
+
+This module lists the NMOS nodes: usually one node for each piece of equipment. Use it to show only one piece of equipment in the other lists.
+
+#### How it works
+
+A node holds devices, and the devices hold sources, flows, senders and receivers. When you pick a node here, the lists of the other kinds show only its parts, and a dot stands in their titles. The fields of the node open in IS-04 RESOURCE.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **‹ and ›** | Shown when the names make more than one group. Step through the groups of names. A group is the first word of the name. |
+| 2 | **List** | Shows 8 nodes on a page. Push a node to filter the other lists. Push it again to show everything. The key of the picked node lights. |
+| 3 | **BACK and NEXT** | Shown when there are more than 8 nodes. Turn the pages. The words between them show the lines and the total. |
+
+#### How to show only the parts of one device
+
+1. Find the node. Push NEXT if necessary.
+2. Push its line.
+3. Read IS-04 SENDERS and IS-04 RECEIVERS.
+4. Push the same line again.
+
+**Result:** The lists show one node, and then all nodes again.
+
+#### How to read the address of a node
+
+1. Push the node.
+2. Look at href in IS-04 RESOURCE.
+
+**Result:** You have the address that you need for a controller or for a test.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The other lists are almost empty. | A node is still picked. | Push the picked node again. Its key goes dark. |
+| The list shows “Nothing finds” and your words. | FIND in IS-04 DISCOVERY has words that no node has. | Clear FIND. |
+| The list shows “None found”. | No node answers the Tap. | Look at IS-04 APIS, and add an address in IS-04 DISCOVERY. |
+
+### N9012 NMOS IS-04 Lists
+
+#### What it is for
+
+These five modules have the same face, one for each kind: IS-04 DEVICES, IS-04 SOURCES, IS-04 FLOWS, IS-04 SENDERS and IS-04 RECEIVERS. Use them to find one resource of the network.
+
+#### How it works
+
+A source is where the sound or picture comes from, and a flow is one format of it. A sender puts a flow on the network, and a receiver takes one. The lists show the node that you pick in IS-04 NODES, or all nodes. FIND in IS-04 DISCOVERY works on all of them.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **‹ and ›** | Shown when the names make more than one group. Step from ALL through the groups of names. A group is the first word of the name, such as MATRIX. A second pair of keys steps through the families of a large group. |
+| 2 | **List** | Shows 8 resources on a page. The key of a sender or receiver lights while it is active. In the other lists it lights for a resource of this Tap. Push a line to open it, and push it again to close it. |
+| 3 | **BACK and NEXT** | Shown when there are more than 8 lines. Turn the pages. The words between them show the lines and the total. |
+
+#### How to find an active sender
+
+1. Push the node in IS-04 NODES.
+2. Look at IS-04 SENDERS.
+3. Push › until the group of the sender shows, if there are groups.
+4. Find the line with a lit key and push it.
+
+**Result:** IS-04 RESOURCE shows all fields of that sender.
+
+#### How to compare what a receiver takes with what is sent
+
+1. Push the receiver in IS-04 RECEIVERS and read its caps field.
+2. Push the flow in IS-04 FLOWS and read its media\_type field.
+3. Compare the two.
+
+**Result:** The receiver can take the flow when its caps field has the same media type.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| A list misses resources that you know. | A node, a group or FIND makes the list shorter. | Push the picked node again, step with ‹ to ALL, and clear FIND. |
+| The key of a sender is dark. | The sender is off. | Look at its state on the NMOS IS-05 tab. Start it on the device or with a controller. |
+| A resource goes away. | The Tap did not see it for 1 min. | Make sure that the device is on the network. Then look at IS-04 APIS. |
+
+### N9012 NMOS IS-04 Resource
+
+#### What it is for
+
+This module shows each field of the resource that you pick in one of the lists. Use it to read an identifier, an address or a format exactly as the device gives it.
+
+#### How it works
+
+The Audio Tap keeps the last answer of the device. This module prints it with no change, one field on each line. The last field, read from, tells which address gave the answer. The title at the foot changes to the kind, such as IS-04 SENDER.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Fields** | Show the name of each field and its value. An empty value shows as —. Before you pick a line, the screen tells you to click a node or row. |
+
+#### How to get the stream description address of a sender
+
+1. Push the sender in IS-04 SENDERS.
+2. Find manifest\_href in the fields.
+3. Select the text and copy it.
+4. Paste the address where your equipment asks for the SDP (Session Description Protocol) file.
+
+**Result:** The equipment can read the stream description from the sender.
+
+#### How to find the device of a receiver
+
+1. Push the receiver in IS-04 RECEIVERS.
+2. Copy the value of device\_id.
+3. Clear FIND in IS-04 DISCOVERY and paste the value there.
+4. Look at IS-04 DEVICES.
+
+**Result:** IS-04 DEVICES shows only that device.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The screen only shows the instruction text. | No line is open. A second push on a line closes it. | Push a line one time in a list. |
+| A value is not the newest one. | The Tap reads each device every 20 s. | Wait 20 s and look again. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->

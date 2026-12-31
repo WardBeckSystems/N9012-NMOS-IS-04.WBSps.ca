@@ -1,0 +1,347 @@
+{
+  "modules": [
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 Discovery",
+      "purpose": "This module starts the search for NMOS equipment on the network. NMOS IS-04 is the standard for discovery and registration. Use it to count what is there, to find a name and to add a device by its address.",
+      "works": "The Audio Tap finds nodes and registries by Bonjour and reads each one every 20 s while this tab is on screen. The result fills the lists beside this module. The toolkit key can also run a registry and the test tool of AMWA (Advanced Media Workflow Association) in Docker on this computer. Other equipment can then register there.",
+      "controls": [
+        {
+          "name": "TOOLKIT",
+          "does": "Installs, starts and stops the NMOS toolkit. It says INSTALL, then LAUNCH, then TOOLKIT in green while the toolkit runs. It says DOCKER when Docker is not ready. Push it then to read what to do.",
+          "match": [
+            "[data-kit=\"go\"]"
+          ]
+        },
+        {
+          "name": "REGISTRY",
+          "where": "Shown only while the registry runs",
+          "does": "Opens the page of the registry, on port 8010."
+        },
+        {
+          "name": "TESTING",
+          "where": "Shown only while the test tool runs",
+          "does": "Opens the page of the AMWA test tool, on port 5000."
+        },
+        {
+          "name": "Count screen",
+          "does": "Shows the number of NODES and of REGISTRIES that answer. It shows LOOKING… at the start.",
+          "match": [
+            "[data-is04-mode]"
+          ]
+        },
+        {
+          "name": "FIND",
+          "does": "Shows only the lines that have your words, in all lists. It looks in the name, the second line and the identifier.",
+          "match": [
+            "[data-is04-find]"
+          ]
+        },
+        {
+          "name": "Address box",
+          "does": "Takes the address of a node, such as http://host:port. For a registry, add /x-nmos/query to the address.",
+          "match": [
+            "[data-is04-url]"
+          ]
+        },
+        {
+          "name": "ADD",
+          "does": "Adds the address in the box. The Tap keeps it after a restart.",
+          "match": [
+            "[data-is04-act=\"add\"]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "add a device that is not found",
+          "steps": [
+            "Find the address and the port of its Node API in the manual of the device.",
+            "Type http://, the address, a colon and the port in the address box.",
+            "Push ADD.",
+            "Look for the address in IS-04 APIS."
+          ],
+          "result": "Its key lights in IS-04 APIS, and its resources come into the lists."
+        },
+        {
+          "title": "run a registry on this computer",
+          "steps": [
+            "Install Docker and start it.",
+            "Push INSTALL and wait until the key says LAUNCH.",
+            "Push LAUNCH and wait until the key says TOOLKIT.",
+            "Push REGISTRY to see what is registered."
+          ],
+          "result": "The nodes of the Tap register, and other NMOS equipment can use port 8010 of this computer."
+        },
+        {
+          "title": "find one name in all lists",
+          "steps": [
+            "Click FIND.",
+            "Type a part of the name.",
+            "Read the lists beside the module.",
+            "Clear FIND to see all lines again."
+          ],
+          "result": "Each list shows only the lines that have your words."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The count screen shows NO TAP.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap on this computer. If you do not have it, push the NO TAP screen to download it."
+        },
+        {
+          "sign": "The toolkit key says DOCKER.",
+          "cause": "Docker is not installed, not started, or not permitted for the Tap.",
+          "remedy": "Push the key. Copy the command that it shows, and run it in a terminal."
+        },
+        {
+          "sign": "ADD gives a message about http://.",
+          "cause": "The address does not start with http://.",
+          "remedy": "Type the address again with http:// at the start. An https:// address does not work."
+        },
+        {
+          "sign": "The lists are shorter than you expect.",
+          "cause": "FIND still has words, or a node is picked.",
+          "remedy": "Clear FIND, and push the picked node again in IS-04 NODES."
+        }
+      ],
+      "notes": [
+        "TOOLKIT asks you before it stops the registry. Equipment that is registered there loses its registry."
+      ]
+    },
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 APIs",
+      "purpose": "This module shows each address that the Audio Tap reads for NMOS. Use it to see if a device or registry answers.",
+      "works": "Each line is one address of a node or of a registry. Some come from Bonjour, some are the nodes of this Tap, and some are yours from the address box in IS-04 DISCOVERY. The Tap reads each one every 20 s and puts all results together in the lists.",
+      "controls": [
+        {
+          "name": "List",
+          "does": "Shows the name of each address. The second line shows node or registry, the version and the number of resources. The key of a line lights while the address answers.",
+          "match": [
+            ".dv-m498-body"
+          ]
+        },
+        {
+          "name": "×",
+          "where": "On a line that you added",
+          "does": "Removes an address that you added by hand.",
+          "match": [
+            ".dv-x"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "make sure that a device answers",
+          "steps": [
+            "Find the address of the device in the list.",
+            "Look at the key of the line.",
+            "Read the second line."
+          ],
+          "result": "A lit key and a version show that the Tap reads the device."
+        },
+        {
+          "title": "remove an old address",
+          "steps": [
+            "Find the line that has × on it.",
+            "Push ×."
+          ],
+          "result": "The line goes away, and its resources leave the lists after 1 min."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "A line shows “no answer”.",
+          "cause": "The device is off, or its address or port changed.",
+          "remedy": "Hold the pointer on the line and read the cause. Correct the network, or remove the line and add the new address."
+        },
+        {
+          "sign": "The list shows “Listening…”.",
+          "cause": "Nothing announces NMOS on this network.",
+          "remedy": "Add an address in IS-04 DISCOVERY, or make sure that Bonjour can pass through the network switch."
+        },
+        {
+          "sign": "A line has no ×.",
+          "cause": "The Tap found that address itself.",
+          "remedy": "No action is necessary. The line goes away when the device leaves the network."
+        }
+      ]
+    },
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 Nodes",
+      "purpose": "This module lists the NMOS nodes: usually one node for each piece of equipment. Use it to show only one piece of equipment in the other lists.",
+      "works": "A node holds devices, and the devices hold sources, flows, senders and receivers. When you pick a node here, the lists of the other kinds show only its parts, and a dot stands in their titles. The fields of the node open in IS-04 RESOURCE.",
+      "controls": [
+        {
+          "name": "‹ and ›",
+          "where": "Shown when the names make more than one group",
+          "does": "Step through the groups of names. A group is the first word of the name."
+        },
+        {
+          "name": "List",
+          "does": "Shows 8 nodes on a page. Push a node to filter the other lists. Push it again to show everything. The key of the picked node lights.",
+          "match": [
+            ".dv-m498-body"
+          ]
+        },
+        {
+          "name": "BACK and NEXT",
+          "where": "Shown when there are more than 8 nodes",
+          "does": "Turn the pages. The words between them show the lines and the total."
+        }
+      ],
+      "tasks": [
+        {
+          "title": "show only the parts of one device",
+          "steps": [
+            "Find the node. Push NEXT if necessary.",
+            "Push its line.",
+            "Read IS-04 SENDERS and IS-04 RECEIVERS.",
+            "Push the same line again."
+          ],
+          "result": "The lists show one node, and then all nodes again."
+        },
+        {
+          "title": "read the address of a node",
+          "steps": [
+            "Push the node.",
+            "Look at href in IS-04 RESOURCE."
+          ],
+          "result": "You have the address that you need for a controller or for a test."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The other lists are almost empty.",
+          "cause": "A node is still picked.",
+          "remedy": "Push the picked node again. Its key goes dark."
+        },
+        {
+          "sign": "The list shows “Nothing finds” and your words.",
+          "cause": "FIND in IS-04 DISCOVERY has words that no node has.",
+          "remedy": "Clear FIND."
+        },
+        {
+          "sign": "The list shows “None found”.",
+          "cause": "No node answers the Tap.",
+          "remedy": "Look at IS-04 APIS, and add an address in IS-04 DISCOVERY."
+        }
+      ]
+    },
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 Lists",
+      "purpose": "These five modules have the same face, one for each kind: IS-04 DEVICES, IS-04 SOURCES, IS-04 FLOWS, IS-04 SENDERS and IS-04 RECEIVERS. Use them to find one resource of the network.",
+      "works": "A source is where the sound or picture comes from, and a flow is one format of it. A sender puts a flow on the network, and a receiver takes one. The lists show the node that you pick in IS-04 NODES, or all nodes. FIND in IS-04 DISCOVERY works on all of them.",
+      "controls": [
+        {
+          "name": "‹ and ›",
+          "where": "Shown when the names make more than one group",
+          "does": "Step from ALL through the groups of names. A group is the first word of the name, such as MATRIX. A second pair of keys steps through the families of a large group."
+        },
+        {
+          "name": "List",
+          "does": "Shows 8 resources on a page. The key of a sender or receiver lights while it is active. In the other lists it lights for a resource of this Tap. Push a line to open it, and push it again to close it.",
+          "match": [
+            ".dv-m498-body"
+          ]
+        },
+        {
+          "name": "BACK and NEXT",
+          "where": "Shown when there are more than 8 lines",
+          "does": "Turn the pages. The words between them show the lines and the total."
+        }
+      ],
+      "tasks": [
+        {
+          "title": "find an active sender",
+          "steps": [
+            "Push the node in IS-04 NODES.",
+            "Look at IS-04 SENDERS.",
+            "Push › until the group of the sender shows, if there are groups.",
+            "Find the line with a lit key and push it."
+          ],
+          "result": "IS-04 RESOURCE shows all fields of that sender."
+        },
+        {
+          "title": "compare what a receiver takes with what is sent",
+          "steps": [
+            "Push the receiver in IS-04 RECEIVERS and read its caps field.",
+            "Push the flow in IS-04 FLOWS and read its media_type field.",
+            "Compare the two."
+          ],
+          "result": "The receiver can take the flow when its caps field has the same media type."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "A list misses resources that you know.",
+          "cause": "A node, a group or FIND makes the list shorter.",
+          "remedy": "Push the picked node again, step with ‹ to ALL, and clear FIND."
+        },
+        {
+          "sign": "The key of a sender is dark.",
+          "cause": "The sender is off.",
+          "remedy": "Look at its state on the NMOS IS-05 tab. Start it on the device or with a controller."
+        },
+        {
+          "sign": "A resource goes away.",
+          "cause": "The Tap did not see it for 1 min.",
+          "remedy": "Make sure that the device is on the network. Then look at IS-04 APIS."
+        }
+      ]
+    },
+    {
+      "model": "N9012",
+      "name": "NMOS IS-04 Resource",
+      "purpose": "This module shows each field of the resource that you pick in one of the lists. Use it to read an identifier, an address or a format exactly as the device gives it.",
+      "works": "The Audio Tap keeps the last answer of the device. This module prints it with no change, one field on each line. The last field, read from, tells which address gave the answer. The title at the foot changes to the kind, such as IS-04 SENDER.",
+      "controls": [
+        {
+          "name": "Fields",
+          "does": "Show the name of each field and its value. An empty value shows as —. Before you pick a line, the screen tells you to click a node or row.",
+          "match": [
+            "[data-is04-props]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "get the stream description address of a sender",
+          "steps": [
+            "Push the sender in IS-04 SENDERS.",
+            "Find manifest_href in the fields.",
+            "Select the text and copy it.",
+            "Paste the address where your equipment asks for the SDP (Session Description Protocol) file."
+          ],
+          "result": "The equipment can read the stream description from the sender."
+        },
+        {
+          "title": "find the device of a receiver",
+          "steps": [
+            "Push the receiver in IS-04 RECEIVERS.",
+            "Copy the value of device_id.",
+            "Clear FIND in IS-04 DISCOVERY and paste the value there.",
+            "Look at IS-04 DEVICES."
+          ],
+          "result": "IS-04 DEVICES shows only that device."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The screen only shows the instruction text.",
+          "cause": "No line is open. A second push on a line closes it.",
+          "remedy": "Push a line one time in a list."
+        },
+        {
+          "sign": "A value is not the newest one.",
+          "cause": "The Tap reads each device every 20 s.",
+          "remedy": "Wait 20 s and look again."
+        }
+      ]
+    }
+  ]
+}
