@@ -33,7 +33,7 @@ use serde_json::{json, Map, Value};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
-use wbs_common::run_cmd_full;
+use wbs_common::run_command_full;
 
 /// The image of the registry (Sony nmos-cpp). Why: install and launch pull and run it.
 const REGISTRY_IMAGE: &str = "rhastie/nmos-cpp:latest";
@@ -98,7 +98,7 @@ fn supervision() -> MutexGuard<'static, Supervision> {
 
 /// Gives the file that holds the user's STOP (beside tap.json). Why: the hold must stay after a restart of the Tap.
 fn stopped_file() -> std::path::PathBuf {
-    wbs_common::profile::config_path().with_file_name("nmos-toolkit.stopped")
+    wbs_common::profile::configuration_path().with_file_name("nmos-toolkit.stopped")
 }
 
 /// Tells if the user stopped the toolkit (and did not launch it again). Why: the supervision must not fight a STOP.
@@ -138,7 +138,7 @@ fn supervise() {
         }
         supervision.last = Some(Instant::now());
     }
-    wbs_log::info("IS-04", if since.is_some() { "NMOS toolkit: a container stopped; the lab profile launches it again" } else { "NMOS toolkit: the lab profile launches it" });
+    wbs_log::information("IS-04", if since.is_some() { "NMOS toolkit: a container stopped; the lab profile launches it again" } else { "NMOS toolkit: the lab profile launches it" });
     let _ = run("launch".into(), launch);
 }
 
@@ -148,7 +148,7 @@ fn supervise() {
 fn docker(arguments: &[&str], seconds: u64) -> Option<(String, i32)> {
     let mut command = vec!["docker"];
     command.extend_from_slice(arguments);
-    run_cmd_full(&command, Duration::from_secs(seconds))
+    run_command_full(&command, Duration::from_secs(seconds))
 }
 
 /// Gives the reason why the daemon does not answer: "stopped" (not running) or "denied" (this user may not use it).
@@ -207,7 +207,7 @@ fn announce(on: bool) {
     }
     let Some(daemon) = crate::mdns() else { return };
     if on && announced.is_empty() {
-        let host = wbs_net::host_v4();
+        let host = wbs_net::host_ip_version_4();
         let name = format!("Ward-Beck NMOS registry {}", wbs_sdp::host_name());
         let properties = [("api_proto", "http"), ("api_ver", "v1.0,v1.1,v1.2,v1.3"), ("api_auth", "false"), ("pri", "10")];
         for service_type in ["_nmos-register._tcp.local.", "_nmos-query._tcp.local."] {
@@ -218,12 +218,12 @@ fn announce(on: bool) {
                 }
             }
         }
-        wbs_log::info("IS-04", &format!("NMOS toolkit registry announced at http://{host}:{REGISTRY_PORT}"));
+        wbs_log::information("IS-04", &format!("NMOS toolkit registry announced at http://{host}:{REGISTRY_PORT}"));
     } else if !on && !announced.is_empty() {
         for full in announced.drain(..) {
             let _ = daemon.unregister(&full);
         }
-        wbs_log::info("IS-04", "NMOS toolkit registry withdrawn");
+        wbs_log::information("IS-04", "NMOS toolkit registry withdrawn");
     }
 }
 
@@ -288,7 +288,7 @@ fn fix(state: &ToolkitState) -> Value {
 pub fn status() -> Value {
     *asked().lock().unwrap() = Some(Instant::now());
     let state = toolkit_state().clone();
-    let host = wbs_net::host_v4();
+    let host = wbs_net::host_ip_version_4();
     let installed = state.images.iter().all(|installed| *installed);
     let running = state.running.iter().all(|running| *running);
     let user_stopped = stopped_by_user();
@@ -370,7 +370,7 @@ fn launch() -> Result<(), String> {
             return Err(format!("port {port} is taken by something else"));
         }
         match docker(&["run", "-d", "--name", name, "--network", "host", "--restart", "unless-stopped", image], 120) {
-            Some((_, 0)) => wbs_log::info("IS-04", &format!("NMOS toolkit: {name} started ({image})")),
+            Some((_, 0)) => wbs_log::information("IS-04", &format!("NMOS toolkit: {name} started ({image})")),
             Some((_, exit_code)) => return Err(format!("docker run {name} failed ({exit_code})")),
             None => return Err("docker did not start".into()),
         }
@@ -387,7 +387,7 @@ fn stop() -> Result<(), String> {
         let _ = docker(&["rm", "-f", name], 60);
     }
     crate::nvidia::stop(docker);
-    wbs_log::info("IS-04", "NMOS toolkit stopped");
+    wbs_log::information("IS-04", "NMOS toolkit stopped");
     Ok(())
 }
 

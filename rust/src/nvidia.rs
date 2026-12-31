@@ -57,7 +57,7 @@ pub(crate) fn configuration(host: std::net::Ipv4Addr, registry_port: u16) -> Val
 
 /// Gives the file of the controller's configuration (beside tap.json). Why: it is mounted into the container.
 fn configuration_file() -> std::path::PathBuf {
-    wbs_common::profile::config_path().with_file_name("nv-controller-config.json")
+    wbs_common::profile::configuration_path().with_file_name("nv-controller-config.json")
 }
 
 /// Tells if the watcher launches the controller now: the lab gate, Docker ok, the image there, the registry running,
@@ -94,14 +94,14 @@ pub(crate) fn tick(docker: fn(&[&str], u64) -> Option<(String, i32)>, docker_ok:
 /// Writes the configuration and starts the controller from new. Why: `tick` in the lab profile.
 fn launch(docker: fn(&[&str], u64) -> Option<(String, i32)>, registry_port: u16) -> Result<(), String> {
     let file = configuration_file();
-    let configuration_text = configuration(wbs_net::host_v4(), registry_port).to_string();
+    let configuration_text = configuration(wbs_net::host_ip_version_4(), registry_port).to_string();
     file.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&file, configuration_text)).map_err(|error| format!("{}: {error}", file.display()))?;
     let _ = docker(&["rm", "-f", NVIDIA_CONTAINER], 30);
     let publish = format!("{}:80", port());
     let mount = format!("{}:{NVIDIA_CONFIGURATION_INSIDE}:ro", file.display());
     match docker(&["run", "-d", "--name", NVIDIA_CONTAINER, "--restart", "unless-stopped", "-p", &publish, "-v", &mount, NVIDIA_IMAGE], 120) {
         Some((_, 0)) => {
-            wbs_log::info("IS-04", &format!("NVIDIA controller started on :{} ({NVIDIA_IMAGE})", port()));
+            wbs_log::information("IS-04", &format!("NVIDIA controller started on :{} ({NVIDIA_IMAGE})", port()));
             Ok(())
         }
         Some((_, exit_code)) => Err(format!("docker run {NVIDIA_CONTAINER} failed ({exit_code})")),

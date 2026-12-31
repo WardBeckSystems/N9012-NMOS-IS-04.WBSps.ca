@@ -79,14 +79,14 @@ fn connection_api_of(resource: &Value, state: &Store) -> String {
 
 /// Tells if a resource belongs to one of this Tap's own nodes. Why: own resources glow and sort first.
 fn mine(resource: &Value, kind: &str, state: &Store) -> bool {
-    let host = wbs_net::host_v4().to_string();
+    let host = wbs_net::host_ip_version_4().to_string();
     let node = node_of(kind, resource, state);
     state.resources.get("nodes").and_then(|nodes| nodes.get(&node)).is_some_and(|node| node.json["href"].as_str().is_some_and(|href| href.contains(&format!("//{host}:")) || href.contains("//127.0.0.1:")))
 }
 
 /// Gives the first value of `key` in the query string. Why: one name for each query read in status().
 fn query_value(query: &str, key: &str) -> Option<String> {
-    wbs_plugin::reply::qs_first(query, key)
+    wbs_plugin::reply::query_value(query, key)
 }
 
 /// Gives one row of a list: id, label, second line, node, mine, from (and the IS-05 fields of senders and receivers).

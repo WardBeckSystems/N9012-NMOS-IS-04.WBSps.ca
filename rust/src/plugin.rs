@@ -5,7 +5,7 @@
 //! Why it is a separate file: the Tap host knows a module only through its Plugin. lib.rs re-exports plug(), and the
 //! host calls it.
 
-use wbs_plugin::reply::loads_obj;
+use wbs_plugin::reply::loads_object;
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 /// The IS-04 plugin. Why: the Tap host calls its routes, its devices and its start.
@@ -37,8 +37,8 @@ impl Plugin for Is04 {
     /// Answers POST /api/is04 and POST /api/nmos-toolkit. Why: the faces add APIs and start toolkit actions.
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
         match path {
-            "/api/is04" => Some(loads_obj(body).and_then(|request| crate::store::control(&request)).map(|reply| json_reply(&reply))),
-            "/api/nmos-toolkit" => Some(loads_obj(body).and_then(|request| crate::toolkit::control(&request)).map(|reply| json_reply(&reply))),
+            "/api/is04" => Some(loads_object(body).and_then(|request| crate::store::control(&request)).map(|reply| json_reply(&reply))),
+            "/api/nmos-toolkit" => Some(loads_object(body).and_then(|request| crate::toolkit::control(&request)).map(|reply| json_reply(&reply))),
 
             _ => None,
         }
