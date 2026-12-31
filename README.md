@@ -324,42 +324,7 @@ Hold the model number N9012 for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#discovery-2](https://xtm.wbsps.ca/#discovery-2). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-**N9012 NMOS IS-04 Discovery**
-
-1. WATCH the count of NODES.
-2. PUSH FIND and type a name.
-3. WATCH the lists show only that name.
-4. PUSH the box and type a node address.
-5. PUSH ADD.
-6. WATCH the node show in IS-04 APIS.
-
-**N9012 NMOS IS-04 APIs**
-
-1. WATCH the lines. Each is one address.
-2. WATCH the key. Lit means it answers.
-3. PUSH × to remove one that you added.
-4. WATCH its line go away.
-
-**N9012 NMOS IS-04 Nodes**
-
-1. PUSH NEXT to see more nodes.
-2. PICK a node.
-3. WATCH the other lists show only its parts.
-4. PICK the same node again.
-5. WATCH the lists show everything.
-
-**N9012 NMOS IS-04 Lists**
-
-1. PUSH › to show one group.
-2. PUSH NEXT to see more lines.
-3. PICK a line.
-4. WATCH its fields show in IS-04 RESOURCE.
-
-**N9012 NMOS IS-04 Resource**
-
-1. PICK a node in IS-04 NODES.
-2. PICK a line in IS-04 SENDERS.
-3. WATCH every field of that sender here.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 Open **NMOS → NMOS IS-04**, with the Tap running. Pick a node: the other lists show only what is in it. Pick any
