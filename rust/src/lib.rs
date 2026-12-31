@@ -51,7 +51,7 @@ use std::sync::OnceLock;
 /// Why: store.rs browses nodes and registries with it, and toolkit.rs announces the toolkit's registry with it.
 pub(crate) fn mdns() -> Option<&'static mdns_sd::ServiceDaemon> {
     static DAEMON: OnceLock<Option<mdns_sd::ServiceDaemon>> = OnceLock::new();
-    DAEMON.get_or_init(|| match mdns_sd::ServiceDaemon::new() {
+    DAEMON.get_or_init(|| match wbs_net::service_daemon() {
         Ok(daemon) => Some(daemon),
         Err(error) => {
             wbs_log::warn("IS-04", &format!("Bonjour off: {error}"));
