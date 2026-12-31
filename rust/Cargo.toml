@@ -1,7 +1,7 @@
 [package]
 name = "wbs-is04"
 description = "NMOS IS-04: every node, device, source, flow, sender and receiver found (Bonjour nodes and registries), and the NMOS toolkit (registry + controller + testing) in Docker"
-version = "26.12.22"
+version = "26.12.30"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
