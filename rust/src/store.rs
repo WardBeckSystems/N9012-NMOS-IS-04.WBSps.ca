@@ -35,6 +35,31 @@ const ASKED_FOR: Duration = Duration::from_secs(30);
 const FORGET: Duration = Duration::from_secs(60);
 /// The maximum number of pages that the reader follows on one registry. Why: a bad `Link` header must not loop.
 const MAXIMUM_PAGES: usize = 200;
+/// The most APIs that Bonjour adds. Why: any host on the network can announce one, and the reader asks each of them.
+const MAXIMUM_APIS: usize = 512;
+/// The most text, and the longest time, that one read of an API can take.
+///
+/// Why: a Query API gives page after page. The reader keeps them all until the read ends, and the other APIs wait for it.
+const MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
+const MAXIMUM_TIME: Duration = Duration::from_secs(60);
+
+/// What is left for one read of an API. Why: the pages and the kinds of one API share it.
+struct Budget {
+    bytes: usize,
+    until: Instant,
+}
+
+impl Budget {
+    fn new() -> Budget {
+        Budget { bytes: MAXIMUM_BYTES, until: Instant::now() + MAXIMUM_TIME }
+    }
+
+    /// Takes the length of one reply. Errors: the read took too much, or too long.
+    fn take(&mut self, length: usize) -> Result<(), String> {
+        self.bytes = self.bytes.checked_sub(length).ok_or("the API gives more than one read can take")?;
+        if Instant::now() > self.until { Err("the API takes too long to read".into()) } else { Ok(()) }
+    }
+}
 
 /// An API to read: a node's Node API or a registry's Query API.
 ///
@@ -142,6 +167,9 @@ fn browse(service_type: &'static str, kind: &'static str) {
                 let full = info.get_fullname().to_string();
                 let name = full.split("._").next().unwrap_or(&full).replace("\\032", " ");
                 let mut state = store();
+                if !state.apis.contains_key(&full) && state.apis.len() >= MAXIMUM_APIS {
+                    continue;
+                }
                 state.apis.insert(full, Api { kind, base: format!("http://{ip}:{}", info.get_port()), name, manual: false, version: None, count: 0, error: None });
             }
             mdns_sd::ServiceEvent::ServiceRemoved(_, full) => {
@@ -159,10 +187,11 @@ fn agent() -> ureq::Agent {
 
 /// Gets one URL (Uniform Resource Locator) as JSON, with the next page from its `Link` header. Why: each read of an
 /// API uses it.
-fn get(agent: &ureq::Agent, url: &str) -> Result<(Value, Option<String>), String> {
+fn get(agent: &ureq::Agent, url: &str, budget: &mut Budget) -> Result<(Value, Option<String>), String> {
     let response = agent.get(url).call().map_err(|error| error.to_string())?;
     let next = response.header("Link").and_then(next_link);
     let text = response.into_string().map_err(|error| error.to_string())?;
+    budget.take(text.len())?;
     Ok((serde_json::from_str(&text).map_err(|error| error.to_string())?, next))
 }
 
@@ -171,9 +200,20 @@ fn next_link(header: &str) -> Option<String> {
     header.split(',').find(|part| part.contains("rel=\"next\"")).and_then(|part| Some(part.split('<').nth(1)?.split('>').next()?.to_string()))
 }
 
+/// Gives the address of the next page: the path and the query of `next`, at the API `base` itself.
+///
+/// Why: the link comes from the registry. It must not send the reader to another host.
+fn next_page(base: &str, next: &str) -> Option<String> {
+    let path = match next.split_once("://") {
+        Some((_, rest)) => &rest[rest.find('/')?..],
+        None => next,
+    };
+    path.starts_with('/').then(|| format!("{base}{path}"))
+}
+
 /// Gives the newest v1.x that an API offers (`…/x-nmos/node/` lists them). Why: the reader uses the newest version.
-fn newest(agent: &ureq::Agent, url: &str) -> Result<String, String> {
-    let (listing, _) = get(agent, url)?;
+fn newest(agent: &ureq::Agent, url: &str, budget: &mut Budget) -> Result<String, String> {
+    let (listing, _) = get(agent, url, budget)?;
     let mut versions: Vec<String> = listing.as_array().ok_or("not a version list")?.iter().filter_map(|entry| entry.as_str()).map(|entry| entry.trim_end_matches('/').to_string()).filter(|version| version.starts_with("v1.")).collect();
     versions.sort_by_key(|version| version[3..].parse::<u32>().unwrap_or(0));
     versions.pop().ok_or_else(|| "no v1.x".into())
@@ -185,27 +225,28 @@ type Read = (String, Vec<(&'static str, Value)>);
 /// Reads one API whole: a Node API (self and each kind) or a Query API (each kind, page by page).
 ///
 /// Why: the reader calls it for each API in each cycle.
-fn read(agent: &ureq::Agent, api: &Api) -> Result<Read, String> {
+fn read(agent: &ureq::Agent, api: &Api, mut budget: Budget) -> Result<Read, String> {
+    let budget = &mut budget;
     let mut found = Vec::new();
     match api.kind {
         "node" => {
-            let version = newest(agent, &format!("{}/x-nmos/node/", api.base))?;
+            let version = newest(agent, &format!("{}/x-nmos/node/", api.base), budget)?;
             let root = format!("{}/x-nmos/node/{version}", api.base);
-            found.push(("nodes", get(agent, &format!("{root}/self"))?.0));
+            found.push(("nodes", get(agent, &format!("{root}/self"), budget)?.0));
             for kind in &KINDS[1..] {
-                if let Ok((Value::Array(resources), _)) = get(agent, &format!("{root}/{kind}/")) {
+                if let Ok((Value::Array(resources), _)) = get(agent, &format!("{root}/{kind}/"), budget) {
                     found.extend(resources.into_iter().map(|resource| (*kind, resource)));
                 }
             }
             Ok((version, found))
         }
         _ => {
-            let version = newest(agent, &format!("{}/x-nmos/query/", api.base))?;
+            let version = newest(agent, &format!("{}/x-nmos/query/", api.base), budget)?;
             for kind in KINDS {
                 let mut url = Some(format!("{}/x-nmos/query/{version}/{kind}?paging.limit=1000", api.base));
                 let mut pages = 0;
                 while let Some(page_url) = url.take() {
-                    let (page, next) = get(agent, &page_url)?;
+                    let (page, next) = get(agent, &page_url, budget)?;
                     let resources = page.as_array().cloned().unwrap_or_default();
                     let more = !resources.is_empty();
                     found.extend(resources.into_iter().map(|resource| (kind, resource)));
@@ -213,7 +254,7 @@ fn read(agent: &ureq::Agent, api: &Api) -> Result<Read, String> {
                     // Follow the next page only when this page had items. The last page of a registry also has a
                     // link, to an empty page.
                     if more && pages < MAXIMUM_PAGES {
-                        url = next.map(|next_url| if next_url.starts_with("http") { next_url } else { format!("{}{next_url}", api.base) });
+                        url = next.and_then(|next_url| next_page(&api.base, &next_url));
                     }
                 }
             }
@@ -260,7 +301,7 @@ fn reader() {
             state.apis.iter().map(|(key, api)| (key.clone(), api.clone())).collect()
         };
         for (key, api) in apis {
-            let result = read(&agent, &api);
+            let result = read(&agent, &api, Budget::new());
             let now = Instant::now();
             let mut state = store();
             match result {
@@ -326,4 +367,57 @@ pub fn control(request: &Map<String, Value>) -> Result<Value, String> {
     }
     save_manual(&state);
     Ok(json!({ "ok": true }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read as _, Write as _};
+
+    /// A registry on a free port of this computer, whose every page has one node and a link to a next page at `next`
+    /// (the port of the registry goes in the place of PORT). It counts the pages that it gave.
+    fn registry(next: &'static str) -> (Api, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let pages = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = pages.clone();
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let mut head = [0u8; 2048];
+                let length = stream.read(&mut head).unwrap_or(0);
+                let first = String::from_utf8_lossy(&head[..length]).into_owned();
+                let (link, body) = if first.starts_with("GET /x-nmos/query/ ") {
+                    (String::new(), r#"["v1.3/"]"#.to_string())
+                } else {
+                    let number = counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    // the second page of each kind is the last one
+                    let body = if first.contains("paging.since=end") { "[]".into() } else { json!([{"id": number.to_string(), "filler": "x".repeat(1000)}]).to_string() };
+                    (format!("Link: <{}>; rel=\"next\"\r\n", next.replace("PORT", &port.to_string())), body)
+                };
+                let _ = write!(stream, "HTTP/1.1 200 OK\r\nConnection: close\r\n{link}Content-Length: {}\r\n\r\n{body}", body.len());
+            }
+        });
+        (Api { kind: "query", base: format!("http://127.0.0.1:{port}"), name: "R".into(), manual: true, version: None, count: 0, error: None }, pages)
+    }
+
+    /// The link to the next page is followed at the registry itself, whatever host it names.
+    #[test]
+    fn the_next_page_is_read_from_the_same_api() {
+        for next in ["http://192.0.2.1:9/x-nmos/query/v1.3/any?paging.since=end", "http://127.0.0.1:PORT/x-nmos/query/v1.3/any?paging.since=end", "/x-nmos/query/v1.3/any?paging.since=end"] {
+            let (api, pages) = registry(next);
+            let (version, found) = read(&agent(), &api, Budget::new()).unwrap();
+            assert_eq!((version.as_str(), found.len()), ("v1.3", KINDS.len()), "{next}");
+            assert_eq!(pages.load(std::sync::atomic::Ordering::SeqCst), 2 * KINDS.len());
+        }
+        assert_eq!(next_page("http://registry", "ftp://other"), None);
+    }
+
+    /// A registry whose pages do not end is given up after the bytes, or the time, of one read.
+    #[test]
+    fn a_registry_without_end_is_given_up() {
+        let (api, pages) = registry("/x-nmos/query/v1.3/nodes?paging.since=more");
+        assert!(read(&agent(), &api, Budget { bytes: 10_000, until: Instant::now() + MAXIMUM_TIME }).is_err());
+        assert!(pages.load(std::sync::atomic::Ordering::SeqCst) < 12);
+        assert!(read(&agent(), &api, Budget { bytes: MAXIMUM_BYTES, until: Instant::now() }).is_err());
+    }
 }
