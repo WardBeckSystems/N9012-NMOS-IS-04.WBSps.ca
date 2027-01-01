@@ -1094,7 +1094,7 @@ dependencies = [
 
 [[package]]
 name = "wbs-is04"
-version = "26.12.30"
+version = "26.12.31"
 dependencies = [
  "mdns-sd",
  "serde_json",
